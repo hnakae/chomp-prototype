@@ -1,6 +1,7 @@
 // Demo seed data for Design C. Every restaurant here is fictional; street names are real
 // Salem, OR streets but the numbers are made up. Ratings are a starting average + count that
-// real reviews from the app are added on top of (see the dish_stats view in schema.ts).
+// real reviews from the app are added on top of (see the dish_stats view in
+// supabase/migrations). `npm run seed:sql` turns this file into supabase/seed.sql.
 
 import { bImages } from '@/data/mock-b';
 
@@ -8,8 +9,7 @@ const photo = (id: string, width = 900) =>
   `https://images.unsplash.com/photo-${id}?w=${width}&q=80&auto=format&fit=crop`;
 
 /**
- * Demo diner account, preloaded into the on-device database on first launch.
- * The password is only stored hashed in the database.
+ * Demo diner account. The database only stores the password hashed (bcrypt).
  */
 export const DEMO_USER = {
   id: 'user-demo',
@@ -19,6 +19,15 @@ export const DEMO_USER = {
   handle: '@alexeats',
   city: 'Salem, OR',
   avatar: bImages.avatar,
+};
+
+/** Demo business owner: runs Copper Comal Taquería (the #1 Al Pastor in the diner demo). */
+export const DEMO_OWNER = {
+  id: 'owner-copper-comal',
+  email: 'copper@example.com',
+  password: 'chomp123',
+  name: 'Copper Comal Taquería',
+  restaurantId: 'copper-comal',
 };
 
 // --- Hours -------------------------------------------------------------------------------
@@ -351,6 +360,26 @@ export const RESTAURANTS: SeedRestaurant[] = [
   },
 ];
 
+/** Photo for a dish name; case-insensitive so a new menu's "al pastor tacos" also matches. */
 export function dishPhoto(name: string): string | null {
-  return DISH_PHOTOS[name] ?? null;
+  const key = Object.keys(DISH_PHOTOS).find((k) => k.toLowerCase() === name.trim().toLowerCase());
+  return key ? DISH_PHOTOS[key] : null;
 }
+
+/** Stable dish id: `${restaurantId}--${slug(dish name)}`. */
+export const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/&/g, 'and')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+
+/** Cover photos a new business can pick during sign-up (step 2). */
+export const COVER_PHOTOS: { label: string; uri: string }[] = [
+  { label: 'Tacos', uri: photo('1551504734-5ee1c4a1479b') },
+  { label: 'Burgers', uri: photo('1568901346375-23c9450c58cd') },
+  { label: 'Pizza', uri: photo('1565299624946-b28f40a0ae38') },
+  { label: 'Ramen', uri: photo('1557872943-16a5ac26437e') },
+  { label: 'Bakery', uri: photo('1509440159596-0249088772ff') },
+  { label: 'Dining room', uri: photo('1517248135467-4c7edcad34c4') },
+];

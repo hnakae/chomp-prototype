@@ -9,13 +9,14 @@ import { createContext, useContext, useSyncExternalStore, type ComponentType, ty
 export type Design = 'A' | 'B' | 'C' | 'W';
 
 // --- Tiny store for the chosen design. On web it's also saved to localStorage so it
-// survives page reloads; on native it lives in memory for the session.
+// survives page reloads; on native it lives in memory, so every launch starts on Design C.
 const STORAGE_KEY = 'chomp.design';
 const listeners = new Set<() => void>();
+const storage = process.env.EXPO_OS === 'web' ? globalThis.localStorage : undefined;
 
 function readStored(): Design | null {
   try {
-    const v = globalThis.localStorage?.getItem(STORAGE_KEY);
+    const v = storage?.getItem(STORAGE_KEY);
     return v === 'A' || v === 'B' || v === 'C' || v === 'W' ? v : null;
   } catch {
     return null;
@@ -27,9 +28,9 @@ let current: Design = readStored() ?? 'C';
 function setDesign(d: Design) {
   current = d;
   try {
-    globalThis.localStorage?.setItem(STORAGE_KEY, d);
+    storage?.setItem(STORAGE_KEY, d);
   } catch {
-    // storage unavailable (private mode, native) — keep it in memory only
+    // storage unavailable (private mode) — keep it in memory only
   }
   listeners.forEach((l) => l());
 }

@@ -1,16 +1,16 @@
 // Shared building blocks for Design C (Design B visuals + Design A brand).
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { useAuth } from '@/auth/session';
 import { Icon } from '@/components/icon';
 import { showToast } from '@/components/toast';
-import { createPass } from '@/db/queries';
+import { createPass, resetDemoData } from '@/db/queries';
 import { directionsUrl, formatRating } from '@/lib/format';
 import { openStatus, type DayHours, type OpenTone } from '@/lib/hours';
-import { B, T } from '@/screens/b/theme';
+import { B, T, shadowSm } from '@/screens/b/theme';
 
 /** Design A's brand mark, used in Design C's Design B header. */
 export function AvocadoLogo({ size = 20 }: { size?: number }) {
@@ -60,8 +60,15 @@ export function OpenStatusText({ hours, compact }: { hours: DayHours[]; compact?
   );
 }
 
-/** "★ 4.8 (212)" */
+/** "★ 4.8 (212)", or "New" for a dish nobody has rated yet. */
 export function RatingBadge({ avg, count, large }: { avg: number; count: number; large?: boolean }) {
+  if (count === 0) {
+    return (
+      <View style={[styles.rating, large && styles.ratingLarge]} accessibilityLabel="New, no ratings yet">
+        <Text style={[large ? T.footnote : T.caption2, { color: B.primaryContainer, fontWeight: '700' }]}>NEW · no ratings yet</Text>
+      </View>
+    );
+  }
   return (
     <View style={[styles.rating, large && styles.ratingLarge]} accessibilityLabel={`Rated ${formatRating(avg)} from ${count} ratings`}>
       <Text style={{ color: B.accent, fontSize: large ? 15 : 12 }}>★</Text>
@@ -200,6 +207,59 @@ export function Segmented<V extends string>({
   );
 }
 
+/**
+ * Clears passes, purchases, ratings and signed-up businesses for both phones.
+ * Two-tap confirm so it works the same on iOS and web.
+ */
+export function ResetDemoButton() {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 5000);
+    return () => clearTimeout(t);
+  }, [armed]);
+
+  const press = async () => {
+    if (!armed) return setArmed(true);
+    setArmed(false);
+    try {
+      await resetDemoData();
+      showToast('Demo data cleared on both phones', '🧹');
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Could not reset — try again');
+    }
+  };
+
+  return (
+    <Pressable accessibilityRole="button" onPress={press} style={[styles.footerBtn, armed && styles.footerBtnArmed]}>
+      <Icon name="restart_alt" size={18} color={armed ? B.white : B.error} />
+      <Text style={[T.subheadline, { color: armed ? B.white : B.error, fontWeight: '600' }]}>
+        {armed ? 'Tap again: clears passes, ratings & new businesses' : 'Reset demo data'}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** White full-width footer button (profile screens). */
+export function FooterButton({
+  icon,
+  label,
+  onPress,
+  color = B.onSurfaceVariant,
+}: {
+  icon: Parameters<typeof Icon>[0]['name'];
+  label: string;
+  onPress: () => void;
+  color?: string;
+}) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.footerBtn, pressed && { opacity: 0.85 }]}>
+      <Icon name={icon} size={18} color={color} />
+      <Text style={[T.subheadline, { color, fontWeight: '600' }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 /** Bolds the part of `text` that matches the search query. */
 export function Highlight({ text, query, style }: { text: string; query: string; style?: StyleProp<TextStyle> }) {
   const q = query.trim();
@@ -280,6 +340,18 @@ const styles = StyleSheet.create({
   passBtnPrimary: { backgroundColor: B.primaryContainer, boxShadow: '0 4px 10px rgba(255,96,0,0.25)' },
   passBtnSecondary: { backgroundColor: B.citrusFill },
   passBtnHeld: { backgroundColor: 'rgba(0,110,40,0.1)' },
+  footerBtn: {
+    minHeight: 46,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: B.lowest,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    boxShadow: shadowSm,
+  },
+  footerBtnArmed: { backgroundColor: B.error },
   segmented: { flexDirection: 'row', backgroundColor: B.container, borderRadius: 12, padding: 3 },
   segment: { flex: 1, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   segmentActive: { backgroundColor: B.lowest, boxShadow: '0 1px 3px rgba(0,0,0,0.12)' },
