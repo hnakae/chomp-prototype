@@ -16,6 +16,7 @@ import { initAuth } from '@/auth/session';
 import { DesignToggle } from '@/components/design-toggle';
 import { ToastHost } from '@/components/toast';
 import { Colors } from '@/constants/theme';
+import { LiveUpdates } from '@/db/live';
 import { DesignProvider } from '@/design/design-context';
 
 const theme = {
@@ -33,7 +34,7 @@ export default function RootLayout() {
     PlusJakartaSans_800ExtraBold,
   });
 
-  // Restore the signed-in diner from the on-device database (Design C).
+  // Restore who is signed in on this phone (diner and business, Design C).
   useEffect(() => {
     initAuth();
   }, []);
@@ -61,7 +62,11 @@ export default function RootLayout() {
               <Stack.Screen name="dish/[name]" />
               <Stack.Screen name="pass/[id]" options={{ presentation: 'modal' }} />
               <Stack.Screen name="review/[orderId]" />
+              {/* Design C business app */}
+              <Stack.Screen name="business/(tabs)" />
+              <Stack.Screen name="business/verify/[id]" options={{ presentation: 'modal' }} />
             </Stack>
+            <LiveUpdates />
             <ToastHost />
           </SafeAreaProvider>
         </View>

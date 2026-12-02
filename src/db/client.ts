@@ -1,27 +1,18 @@
-import * as SQLite from 'expo-sqlite';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import { migrate } from './schema';
+import { supabase, supabaseConfigured } from '@/lib/supabase';
 
-let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
-
-/** Opens the on-device database once (creating and seeding it on first launch). */
-export function getDb() {
-  if (!dbPromise) {
-    const opening = SQLite.openDatabaseAsync('chomp.db').then(async (db) => {
-      await migrate(db);
-      return db;
-    });
-    // Let a later call retry if opening failed.
-    opening.catch(() => {
-      if (dbPromise === opening) dbPromise = null;
-    });
-    dbPromise = opening;
-  }
-  return dbPromise;
+/** Calls a database function (see supabase/migrations) and returns its JSON result. */
+export async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  if (!supabaseConfigured) throw new Error('The shared database isn’t set up yet (.env.local).');
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) throw new Error(error.message || 'Something went wrong. Try again.');
+  return data as T;
 }
 
-// --- Change notifications: writes bump a version so every mounted query reloads. ----------
+// --- Change notifications ------------------------------------------------------------------
+// Local writes and live updates from the other phone bump a version so every mounted query
+// reloads.
 let version = 0;
 const listeners = new Set<() => void>();
 
@@ -38,8 +29,8 @@ function subscribe(listener: () => void) {
 }
 
 /**
- * Runs `load` and re-runs it whenever `key` changes or the database is written to.
- * Keeps showing the previous data while a reload is in flight.
+ * Runs `load` and re-runs it whenever `key` changes or the database changes (here or on the
+ * other phone). Keeps showing the previous data while a reload is in flight.
  */
 export function useDbQuery<T>(key: string, load: () => Promise<T>) {
   const dbVersion = useSyncExternalStore(subscribe, () => version, () => version);
@@ -55,7 +46,7 @@ export function useDbQuery<T>(key: string, load: () => Promise<T>) {
     loadRef.current().then(
       (data) => live && setState({ key, data }),
       (error: Error) => {
-        console.warn(`[db] ${key}:`, error);
+        console.warn(`[db] ${key}:`, error.message);
         if (live) setState((s) => ({ ...s, key, error }));
       },
     );

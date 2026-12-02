@@ -1,7 +1,6 @@
 // User Profile — Design C: Design B profile with the diner's saved QR passes and ratings.
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,14 +8,13 @@ import { signOut, useAuth } from '@/auth/session';
 import { Icon } from '@/components/icon';
 import { QRCode } from '@/components/qr-code';
 import { StarRow } from '@/components/stars';
-import { showToast } from '@/components/toast';
 import { useDbQuery } from '@/db/client';
-import { listMyReviews, listPasses, resetDemoData, type MyReview, type Pass, type User } from '@/db/queries';
+import { listMyReviews, listPasses, type MyReview, type Pass, type User } from '@/db/queries';
 import { formatWhen } from '@/lib/format';
 import { B, T, shadowSm } from '@/screens/b/theme';
 import { Card, SectionLabel, Separator, TabHeader } from '@/screens/b/ui';
 
-import { AvocadoLogo } from './parts';
+import { AvocadoLogo, FooterButton, ResetDemoButton } from './parts';
 
 export default function ProfileC() {
   const insets = useSafeAreaInsets();
@@ -127,11 +125,14 @@ function SignedIn({ user }: { user: User }) {
       </View>
 
       <View style={[styles.section, styles.footer]}>
-        <ResetButton />
-        <Pressable accessibilityRole="button" onPress={() => signOut()} style={styles.footerBtn}>
-          <Icon name="logout" size={18} color={B.onSurfaceVariant} />
-          <Text style={[T.subheadline, { color: B.onSurfaceVariant, fontWeight: '600' }]}>Sign Out</Text>
-        </Pressable>
+        <FooterButton
+          icon="storefront"
+          label="Switch to business app"
+          color={B.primaryContainer}
+          onPress={() => router.push('/business/sign-in')}
+        />
+        <ResetDemoButton />
+        <FooterButton icon="logout" label="Sign Out" onPress={() => signOut()} />
       </View>
     </ScrollView>
   );
@@ -176,7 +177,7 @@ function PassCard({ pass }: { pass: Pass }) {
           {used
             ? `${pass.rated_count} ${pass.rated_count === 1 ? 'item' : 'items'} rated`
             : pass.status === 'verified'
-              ? 'Purchase verified — rate what you ordered'
+              ? `Purchase verified — rate your ${pass.item_count} ${pass.item_count === 1 ? 'item' : 'items'}`
               : 'Show this at the counter when you order'}
         </Text>
       </View>
@@ -189,10 +190,10 @@ function PassCard({ pass }: { pass: Pass }) {
             onPress={() => router.push({ pathname: '/pass/[id]', params: { id: pass.id } })}
             style={({ pressed }) => [styles.testBtn, pressed && { opacity: 0.85 }]}>
             <Icon name="qr_code_scanner" size={18} color={B.white} />
-            <Text style={[T.headline, { color: B.white }]}>Test</Text>
+            <Text style={[T.headline, { color: B.white }]}>Test scan (no business phone)</Text>
           </Pressable>
           <Text style={[T.caption2, { color: B.outline, textAlign: 'center', fontWeight: '500' }]}>
-            Simulates {pass.restaurant_name} scanning this pass
+            Simulates {pass.restaurant_name} scanning this pass. On the real flow, the business app scans it.
           </Text>
         </View>
       )}
@@ -229,32 +230,6 @@ function ReviewRow({ review: r }: { review: MyReview }) {
         ) : null}
       </View>
       <StarRow value={r.rating} size={14} />
-    </Pressable>
-  );
-}
-
-/** Two-tap confirm so it works the same on iOS and web. */
-function ResetButton() {
-  const [armed, setArmed] = useState(false);
-  useEffect(() => {
-    if (!armed) return;
-    const t = setTimeout(() => setArmed(false), 5000);
-    return () => clearTimeout(t);
-  }, [armed]);
-
-  const press = async () => {
-    if (!armed) return setArmed(true);
-    setArmed(false);
-    await resetDemoData();
-    showToast('Demo data cleared — passes and ratings removed', '🧹');
-  };
-
-  return (
-    <Pressable accessibilityRole="button" onPress={press} style={[styles.footerBtn, armed && styles.footerBtnArmed]}>
-      <Icon name="restart_alt" size={18} color={armed ? B.white : B.error} />
-      <Text style={[T.subheadline, { color: armed ? B.white : B.error, fontWeight: '600' }]}>
-        {armed ? 'Tap again to clear passes & ratings' : 'Reset demo data'}
-      </Text>
     </Pressable>
   );
 }
@@ -344,15 +319,4 @@ const styles = StyleSheet.create({
   secondaryBtn: { backgroundColor: B.citrusFill, boxShadow: 'none' },
   reviewRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
   footer: { gap: 10, paddingTop: 28 },
-  footerBtn: {
-    height: 46,
-    borderRadius: 12,
-    backgroundColor: B.lowest,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    boxShadow: shadowSm,
-  },
-  footerBtnArmed: { backgroundColor: B.error },
 });

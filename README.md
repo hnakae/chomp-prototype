@@ -99,3 +99,62 @@ In Design C, the business profile uses Design B for now, until we do the busines
 The restaurant names are made up. Tell me if one turns out to match a real Salem business.
 Nothing is committed yet.
 When you're ready for the business side, the simulated scan screen (pass-verify.tsx) is the piece the real business scanner can reuse. If the diner and the business will be on two different phones, we'll need to move from on-device SQLite to a cloud database.
+
+
+###
+
+Here's the full business-side plan for you to check before I build anything.
+
+1. Shared database (Supabase)
+Your one step: connect Supabase in claude.ai → Settings → Connectors. It isn't connected yet.
+What I set up then: a free project called chomp-demo (US West region), the tables, and the same 12 Salem restaurants and seeded accounts. Both phones read and write this one database.
+Screens barely change. Only the layer that saves and loads data is swapped.
+Multi-step actions run as one database step, so they can't half-finish. That covers verify purchase, submit ratings, create restaurant and reset demo.
+Live updates: each phone listens for changes. A saved pass appears on the business phone straight away, and a verification flips the diner's pass.
+Sign-in: passwords are stored hashed in the database and are never readable by the app. Each phone only remembers who is signed in, with a separate diner slot and business slot.
+The database key goes in .env.local, which git already ignores. Supabase's own guide says this public key is safe to ship in an app.
+Caveat: security is demo-level. Anyone who has the key could add ratings. The data is all made up, so I'd accept that for now.
+2. Business screens
+Business Sign In (A design). A real check against the seeded Copper Comal owner; the login is in the seed file, as with the diner. A wrong password shows an error.
+
+Create a free page (A design, 4 steps), now saving:
+
+Step 1, details: adds owner email and password fields, because the new owner needs a login.
+Step 2, photos: you choose a cover from stock food photos.
+Step 3, hours: day toggles, and tapping a time changes it.
+Step 4, menu: the items you add are saved.
+Launch My Page!: you land on the new dashboard, and the restaurant appears live in search on the diner's phone.
+Business tabs (B design): Dashboard · Scan · Menu · Profile
+
+Dashboard:
+B owner-view header ("Live on Chomp").
+Stats: average rating, number of ratings, verified visits, passes waiting.
+Live Waiting to verify list.
+Live Recent ratings list.
+"Post a Quick Update" and the posts are hidden.
+Scan:
+Camera QR scanner, plus Enter code instead.
+A pass for another restaurant says so clearly, and an already-used pass shows "Already verified".
+Verify: reuses today's "What did they buy?" screen. After Verify purchase, it confirms with "Alex can now rate 3 items".
+Menu: dishes ranked by rating, e.g. "★4.8 · 212 ratings · #1 of 4 in Salem".
+Profile: store details and hours, View public page, Switch to diner, Reset demo data, and Sign out.
+3. Diner-side changes
+When the business verifies, a toast says "Copper Comal verified your purchase: rate 3 items", and the pass changes to Rate your order.
+Test becomes Test scan (no business phone).
+The profile gets a Switch to business row.
+Designs A and B stay unchanged.
+4. Running it on Discord
+You run npx expo start --tunnel and send the link to the other person, who opens it in Expo Go.
+The data goes straight to Supabase, so the tunnel only delivers the app itself.
+The business person scans the diner's QR from your screen share. The waiting list and the code field are there as backups.
+5. New packages and checks
+New packages: @supabase/supabase-js and expo-camera. Both work in Expo Go on SDK 58, and the camera needs a permission message in app.json. The on-phone database goes away; expo-sqlite stays only to remember sign-ins.
+My checks:
+typecheck, lint, expo-doctor and an iOS build check;
+each database function tested directly;
+the whole diner ↔ business loop in two Chrome windows, including the live updates.
+What I can't check: the camera scan on a real iPhone. That one is yours to try.
+Before I start
+Safety net (recommended): first I commit today's working diner flow on main, then build all of this on a new branch, business-side. If anything goes wrong before your demo, main still has the version that works now.
+
+Reply approve and tell me whether to do the commit and branch, or tell me what to change. Then connect Supabase and let me know once it's done.

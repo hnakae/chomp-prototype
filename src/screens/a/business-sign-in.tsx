@@ -16,10 +16,24 @@ import { Button } from '@/components/button';
 import { Colors, Radius } from '@/constants/theme';
 
 export default function BusinessSignInScreen() {
+  return <BusinessSignInView onSignIn={() => router.replace('/business/profile')} />;
+}
+
+type ViewProps = {
+  onSignIn: (email: string, password: string) => void;
+  /** Shown under the password field (Design C uses it for wrong-password errors). */
+  error?: string | null;
+  busy?: boolean;
+};
+
+/** The Design A business sign-in screen; Design C reuses it with real authentication. */
+export function BusinessSignInView({ onSignIn, error, busy }: ViewProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const signIn = () => router.replace('/business/profile');
+  const signIn = () => {
+    if (!busy) onSignIn(email, password);
+  };
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -54,9 +68,14 @@ export default function BusinessSignInScreen() {
               onChangeText={setPassword}
               onSubmitEditing={signIn}
             />
+            {error ? (
+              <Text style={styles.error} accessibilityRole="alert">
+                {error}
+              </Text>
+            ) : null}
             <Button
-              label="Sign In to Dashboard"
-              style={styles.submit}
+              label={busy ? 'Signing in…' : 'Sign In to Dashboard'}
+              style={[styles.submit, busy && { opacity: 0.7 }]}
               textStyle={styles.submitText}
               onPress={signIn}
             />
@@ -97,6 +116,15 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     fontSize: 14,
     color: Colors.white,
+  },
+  error: {
+    color: '#FFB4A9',
+    backgroundColor: 'rgba(255,90,70,0.12)',
+    borderRadius: Radius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 13,
+    fontWeight: '500',
   },
   submit: { marginTop: 4, minHeight: 50 },
   submitText: { fontWeight: '600' },
