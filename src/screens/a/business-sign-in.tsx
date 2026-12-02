@@ -1,0 +1,107 @@
+// 4. Business Sign In
+import { Link, router } from 'expo-router';
+import { useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Button } from '@/components/button';
+import { Colors, Radius } from '@/constants/theme';
+
+export default function BusinessSignInScreen() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  const signIn = () => router.replace('/business/profile');
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      <KeyboardAvoidingView
+        style={styles.center}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={styles.content}>
+          <View style={styles.header}>
+            <Text style={styles.icon}>🏪</Text>
+            <Text style={styles.title}>Business Login</Text>
+            <Text style={styles.subtitle}>Manage your Chomp business profile</Text>
+          </View>
+
+          <View style={styles.form}>
+            <TextInput
+              style={styles.input}
+              placeholder="Business email"
+              placeholderTextColor={Colors.darkMuted}
+              autoComplete="email"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              value={email}
+              onChangeText={setEmail}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="Password"
+              placeholderTextColor={Colors.darkMuted}
+              autoComplete="current-password"
+              secureTextEntry
+              value={password}
+              onChangeText={setPassword}
+              onSubmitEditing={signIn}
+            />
+            <Button
+              label="Sign In to Dashboard"
+              style={styles.submit}
+              textStyle={styles.submitText}
+              onPress={signIn}
+            />
+          </View>
+
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>
+              New business?{' '}
+              <Link href="/business/signup/details" style={styles.footerLink}>
+                Create a free page →
+              </Link>
+            </Text>
+            <Pressable accessibilityRole="button" hitSlop={12} onPress={() => router.back()}>
+              <Text style={styles.back}>← Back</Text>
+            </Pressable>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: Colors.darkBg },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
+  content: { width: '100%', maxWidth: 340, alignItems: 'center' },
+  header: { alignItems: 'center', marginBottom: 32 },
+  icon: { fontSize: 52, marginBottom: 16 },
+  title: { fontSize: 26, fontWeight: '700', color: Colors.white, letterSpacing: -0.4 },
+  subtitle: { fontSize: 13, color: Colors.darkMuted, marginTop: 6 },
+  form: { width: '100%', gap: 14 },
+  input: {
+    backgroundColor: Colors.darkField,
+    borderWidth: 1,
+    borderColor: Colors.darkBorder,
+    borderRadius: Radius.md,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 14,
+    color: Colors.white,
+  },
+  submit: { marginTop: 4, minHeight: 50 },
+  submitText: { fontWeight: '600' },
+  footer: { marginTop: 20, alignItems: 'center', gap: 16 },
+  footerText: { fontSize: 12, color: Colors.darkMuted },
+  footerLink: { color: Colors.orange, fontWeight: '500' },
+  back: { fontSize: 12, color: '#8E8E8E' },
+});

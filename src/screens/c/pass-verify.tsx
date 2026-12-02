@@ -1,0 +1,216 @@
+// Simulated restaurant scan — Design C. Stands in for the business-side scanner: the
+// restaurant scans the diner's QR pass and ticks every menu item that was bought.
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Icon } from '@/components/icon';
+import { QRCode } from '@/components/qr-code';
+import { showToast } from '@/components/toast';
+import { useDbQuery } from '@/db/client';
+import { getPass, restaurantDetail, verifyPurchase } from '@/db/queries';
+import { formatPrice } from '@/lib/format';
+import { B, T, shadowSm } from '@/screens/b/theme';
+import { Card, SectionLabel, Separator } from '@/screens/b/ui';
+
+import { DishThumb } from './parts';
+
+export default function PassVerifyC() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
+  const { data } = useDbQuery(`pass-verify:${id}`, async () => {
+    const pass = await getPass(id);
+    if (!pass) return null;
+    const detail = await restaurantDetail(pass.restaurant_id, null);
+    return { pass, menu: detail?.menu ?? [] };
+  });
+
+  // Ticked dish ids. `null` until the user changes it: then the planned dish counts as ticked.
+  const [picked, setPicked] = useState<Set<string> | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
+
+  if (!data) {
+    return (
+      <View style={[styles.screen, styles.center]}>
+        <Text style={[T.subheadline, { color: B.onSurfaceVariant }]}>{data === null ? 'Pass not found.' : 'Scanning…'}</Text>
+      </View>
+    );
+  }
+
+  const { pass, menu } = data;
+  const selected = picked ?? new Set([pass.dish_id]);
+  const total = menu.filter((d) => selected.has(d.id)).reduce((sum, d) => sum + d.price_cents, 0);
+  const alreadyUsed = pass.status !== 'active';
+
+  const toggle = (dishId: string) => {
+    const next = new Set(selected);
+    if (next.has(dishId)) next.delete(dishId);
+    else next.add(dishId);
+    setPicked(next);
+  };
+
+  const verify = async () => {
+    if (selected.size === 0 || busy) return;
+    setBusy(true);
+    try {
+      const orderId = await verifyPurchase(pass.id, [...selected]);
+      showToast(`${pass.restaurant_name} verified ${selected.size} ${selected.size === 1 ? 'item' : 'items'}`, '✅');
+      router.replace({ pathname: '/review/[orderId]', params: { orderId } });
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Could not verify — try again');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.screen}>
+      <View style={styles.grabber} />
+      <View style={styles.header}>
+        <View style={{ flex: 1 }}>
+          <Text style={[T.caption2, styles.kicker]}>SIMULATED RESTAURANT SCAN</Text>
+          <Text style={[T.title3, { color: B.onSurface }]}>{pass.restaurant_name}</Text>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} onPress={close} style={styles.closeBtn}>
+          <Icon name="close" size={18} color={B.onSurfaceVariant} />
+        </Pressable>
+      </View>
+
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 140 + insets.bottom, gap: 16 }}>
+        <Card style={styles.scanned}>
+          <View style={styles.scannedQr}>
+            <QRCode value={`chompproto://pass/${pass.id}`} size={64} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <View style={styles.okRow}>
+              <Icon name="check_circle" size={16} color={B.secondary} />
+              <Text style={[T.subheadline, { color: B.secondary, fontWeight: '700' }]}>Pass scanned</Text>
+            </View>
+            <Text style={[T.headline, { color: B.onSurface }]}>{pass.user_name}</Text>
+            <Text style={[T.footnote, { color: B.onSurfaceVariant }]}>
+              {pass.code} · came for {pass.dish_name}
+            </Text>
+          </View>
+        </Card>
+
+        {alreadyUsed ? (
+          <Card style={{ padding: 16, gap: 8, alignItems: 'center' }}>
+            <Text style={[T.subheadline, { color: B.onSurface, fontWeight: '600' }]}>This pass was already used.</Text>
+            {pass.order_id && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.replace({ pathname: '/review/[orderId]', params: { orderId: pass.order_id! } })}>
+                <Text style={[T.subheadline, { color: B.primaryContainer, fontWeight: '600' }]}>Open the review</Text>
+              </Pressable>
+            )}
+          </Card>
+        ) : (
+          <View>
+            <SectionLabel right={<Text style={[T.footnote, { color: B.onSurfaceVariant }]}>{selected.size} selected</Text>}>
+              What did they buy?
+            </SectionLabel>
+            <Card style={{ overflow: 'hidden', borderRadius: 16 }}>
+              {menu.map((dish, i) => {
+                const on = selected.has(dish.id);
+                return (
+                  <View key={dish.id}>
+                    {i > 0 && <Separator inset={72} />}
+                    <Pressable
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: on }}
+                      accessibilityLabel={`${dish.name}, ${formatPrice(dish.price_cents)}`}
+                      onPress={() => toggle(dish.id)}
+                      style={({ pressed }) => [styles.item, pressed && { backgroundColor: B.low }]}>
+                      <DishThumb image={dish.image} emoji={pass.restaurant_emoji} size={48} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={[T.subheadline, { color: B.onSurface, fontWeight: '600' }]} numberOfLines={1}>
+                          {dish.name}
+                        </Text>
+                        <Text style={[T.caption1, { color: B.onSurfaceVariant }]}>
+                          {formatPrice(dish.price_cents)}
+                          {dish.id === pass.dish_id ? ' · planned dish' : ''}
+                        </Text>
+                      </View>
+                      <Icon
+                        name={on ? 'check_box' : 'check_box_outline_blank'}
+                        size={24}
+                        color={on ? B.primaryContainer : B.outlineVariant}
+                      />
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </Card>
+            <Text style={[T.caption1, styles.note]}>
+              On the business app, staff will do this step when they scan the diner’s QR code at the register.
+            </Text>
+          </View>
+        )}
+      </ScrollView>
+
+      {!alreadyUsed && (
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+          <View style={styles.totalRow}>
+            <Text style={[T.subheadline, { color: B.onSurfaceVariant }]}>Order total</Text>
+            <Text style={[T.headline, { color: B.onSurface }]}>{formatPrice(total)}</Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            disabled={selected.size === 0 || busy}
+            onPress={verify}
+            style={({ pressed }) => [styles.verify, (selected.size === 0 || busy) && { opacity: 0.5 }, pressed && { opacity: 0.85 }]}>
+            <Icon name="verified" size={18} color={B.white} />
+            <Text style={[T.headline, { color: B.white }]}>
+              {busy ? 'Verifying…' : `Verify purchase (${selected.size} ${selected.size === 1 ? 'item' : 'items'})`}
+            </Text>
+          </Pressable>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: B.grouped },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  grabber: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: B.highest, marginTop: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12 },
+  kicker: { color: B.primary, letterSpacing: 1, fontWeight: '700' },
+  closeBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: B.container,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scanned: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16 },
+  scannedQr: { padding: 4, borderRadius: 8, backgroundColor: B.white, borderWidth: 1, borderColor: B.highest },
+  okRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  note: { color: B.outline, textAlign: 'center', paddingTop: 10, paddingHorizontal: 12, fontWeight: '500' },
+  footer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    gap: 10,
+    backgroundColor: 'rgba(242,242,247,0.97)',
+    boxShadow: '0 -1px 12px rgba(0,0,0,0.06)',
+  },
+  totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4 },
+  verify: {
+    height: 50,
+    borderRadius: 12,
+    backgroundColor: B.secondary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    boxShadow: shadowSm,
+  },
+});
