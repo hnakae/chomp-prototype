@@ -1,5 +1,6 @@
-// Search — Design C. Dishes: autocomplete from real menu items -> that dish ranked across
-// restaurants. Places: type a restaurant name -> its page with dishes ranked by rating.
+// Search — Design C. Dishes: type a food (e.g. "taco") -> every matching dish at every
+// restaurant that serves it, best rated first; tap one -> that dish ranked across restaurants.
+// Places: type a restaurant name -> its page with dishes ranked by rating.
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -8,11 +9,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { useDbQuery } from '@/db/client';
-import { searchRestaurants, suggestDishes, type DishSuggestion, type RestaurantSummary } from '@/db/queries';
+import {
+  searchDishItems,
+  searchRestaurants,
+  suggestDishes,
+  type DishItem,
+  type DishSuggestion,
+  type RestaurantSummary,
+} from '@/db/queries';
+import { formatRating } from '@/lib/format';
 import { B, T } from '@/screens/b/theme';
 import { goBack, Separator } from '@/screens/b/ui';
 
-import { Highlight, OpenStatusText, Segmented } from './parts';
+import { Highlight, OpenStatusText, RatingBadge, Segmented } from './parts';
 
 type Mode = 'dishes' | 'places';
 
@@ -22,14 +31,20 @@ export default function SearchC() {
   const [query, setQuery] = useState('');
   const q = query.trim();
 
-  const dishes = useDbQuery(`dish:${q.toLowerCase()}`, () => suggestDishes(q));
+  // Empty box: popular dishes. Typing: each matching dish at each restaurant, best rated first.
+  const popular = useDbQuery('search-popular-dishes', () => suggestDishes(''));
+  const items = useDbQuery(`dish-items:${q.toLowerCase()}`, () => (q ? searchDishItems(q) : Promise.resolve<DishItem[]>([])));
   const places = useDbQuery(`place:${q.toLowerCase()}`, () => searchRestaurants(q));
 
   const openDish = (name: string) => router.push({ pathname: '/dish/[name]', params: { name } });
   const openPlace = (id: string) => router.push({ pathname: '/restaurant/[id]', params: { id } });
 
+  // The keyboard's Search key opens the top result, which for dishes is the best rated.
   const submit = () => {
-    if (mode === 'dishes' && dishes.data?.[0]) openDish(dishes.data[0].name);
+    if (mode === 'dishes') {
+      const top = q ? items.data?.[0]?.name : popular.data?.[0]?.name;
+      if (top) openDish(top);
+    }
     if (mode === 'places' && places.data?.[0]) openPlace(places.data[0].id);
   };
 
@@ -46,7 +61,7 @@ export default function SearchC() {
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={submit}
-            placeholder={mode === 'dishes' ? 'Search a dish, e.g. al pastor' : 'Search a restaurant name'}
+            placeholder={mode === 'dishes' ? 'Search a food, e.g. taco' : 'Search a restaurant name'}
             placeholderTextColor={B.outline}
             returnKeyType="search"
             autoCorrect={false}
@@ -74,16 +89,28 @@ export default function SearchC() {
         />
       </View>
 
-      {mode === 'dishes' ? (
+      {mode === 'dishes' && q ? (
         <FlatList
-          data={dishes.data ?? []}
+          data={items.data ?? []}
+          keyExtractor={(d) => d.id}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+          ListHeaderComponent={<Text style={[T.footnote, styles.listLabel]}>Matching dishes · best rated first</Text>}
+          ItemSeparatorComponent={() => <Separator inset={64} />}
+          ListEmptyComponent={items.loading ? undefined : <Empty text={`No dishes match “${q}”`} />}
+          renderItem={({ item }) => <DishItemRow item={item} query={q} onPress={() => openDish(item.name)} />}
+          style={styles.list}
+        />
+      ) : mode === 'dishes' ? (
+        <FlatList
+          data={popular.data ?? []}
           keyExtractor={(d) => d.name}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-          ListHeaderComponent={<Text style={[T.footnote, styles.listLabel]}>{q ? 'Matching dishes' : 'Popular dishes in Salem'}</Text>}
+          ListHeaderComponent={<Text style={[T.footnote, styles.listLabel]}>Popular dishes in Salem</Text>}
           ItemSeparatorComponent={() => <Separator inset={64} />}
-          ListEmptyComponent={dishes.loading ? undefined : <Empty text={`No dishes match “${q}”`} />}
           renderItem={({ item }) => <DishRow item={item} query={q} onPress={() => openDish(item.name)} />}
           style={styles.list}
         />
@@ -102,6 +129,30 @@ export default function SearchC() {
         />
       )}
     </View>
+  );
+}
+
+/** One dish at one restaurant. Tapping opens that dish ranked across every place that serves it. */
+function DishItemRow({ item, query, onPress }: { item: DishItem; query: string; onPress: () => void }) {
+  const rating = item.rating_count > 0 ? `rated ${formatRating(item.avg_rating)}` : 'new, no ratings yet';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${item.name} at ${item.restaurant_name}, ${rating}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      <View style={styles.rowIcon}>
+        <Text style={{ fontSize: 18 }}>{item.emoji}</Text>
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Highlight text={item.name} query={query} style={[T.body, { color: B.onSurface }]} />
+        <Text style={[T.footnote, { color: B.onSurfaceVariant }]} numberOfLines={1}>
+          {item.restaurant_name}
+        </Text>
+      </View>
+      <RatingBadge avg={item.avg_rating} count={item.rating_count} />
+      <Icon name="chevron_right" size={18} color={B.outlineVariant} />
+    </Pressable>
   );
 }
 

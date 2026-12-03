@@ -13,7 +13,7 @@ import { todaysHours, weekRows } from '@/lib/hours';
 import { B, T } from '@/screens/b/theme';
 import { Card, SectionLabel, Separator, TabHeader } from '@/screens/b/ui';
 
-import { AvocadoLogo, FooterButton, OpenStatusText, openDirections, ResetDemoButton } from '../parts';
+import { AvocadoLogo, FooterButton, goBusinessHome, OpenStatusText, openDirections, ResetDemoButton } from '../parts';
 import { OwnerOnly } from './parts';
 
 export default function BusinessProfileC() {
@@ -34,6 +34,8 @@ function Profile({ owner, restaurantId }: { owner: User; restaurantId: string })
       <TabHeader
         title="Business Profile"
         logo={<AvocadoLogo />}
+        onLogoPress={goBusinessHome}
+        logoLabel="Go to Dashboard"
         right={
           <Pressable accessibilityRole="button" accessibilityLabel="Sign out of the business" hitSlop={8} onPress={signOut} style={styles.headerBtn}>
             <Icon name="logout" size={20} color={B.onSurfaceVariant} />

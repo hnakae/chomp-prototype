@@ -11,10 +11,16 @@ import { StarRow } from '@/components/stars';
 import { useDbQuery } from '@/db/client';
 import { listMyReviews, listPasses, type MyReview, type Pass, type User } from '@/db/queries';
 import { formatWhen } from '@/lib/format';
-import { B, T, shadowSm } from '@/screens/b/theme';
+import { B, T } from '@/screens/b/theme';
 import { Card, SectionLabel, Separator, TabHeader } from '@/screens/b/ui';
 
-import { AvocadoLogo, FooterButton, ResetDemoButton } from './parts';
+import { AvocadoLogo, FooterButton, goDinerHome, ResetDemoButton } from './parts';
+
+/** Signing out returns to the welcome screen, which offers both diner and business sign-in. */
+async function signOutToWelcome() {
+  await signOut();
+  router.dismissTo('/');
+}
 
 export default function ProfileC() {
   const insets = useSafeAreaInsets();
@@ -25,9 +31,10 @@ export default function ProfileC() {
       <TabHeader
         title="Diner Profile"
         logo={<AvocadoLogo />}
+        onLogoPress={goDinerHome}
         right={
           user ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Sign out" hitSlop={8} onPress={() => signOut()} style={styles.headerBtn}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Sign out" hitSlop={8} onPress={signOutToWelcome} style={styles.headerBtn}>
               <Icon name="logout" size={20} color={B.onSurfaceVariant} />
             </Pressable>
           ) : (
@@ -132,7 +139,7 @@ function SignedIn({ user }: { user: User }) {
           onPress={() => router.push('/business/sign-in')}
         />
         <ResetDemoButton />
-        <FooterButton icon="logout" label="Sign Out" onPress={() => signOut()} />
+        <FooterButton icon="logout" label="Sign Out" onPress={signOutToWelcome} />
       </View>
     </ScrollView>
   );
@@ -162,25 +169,28 @@ function PassCard({ pass }: { pass: Pass }) {
         <Text style={[T.caption2, styles.status, { color: status.color, backgroundColor: status.bg }]}>{status.label}</Text>
       </View>
 
-      <View style={styles.qrWrap}>
-        <View style={[styles.qrFrame, used && { opacity: 0.25 }]}>
-          <QRCode value={`chompproto://pass/${pass.id}`} size={176} />
+      {used ? (
+        // Reviewed: the pass is used up, so the QR collapses to a one-line summary.
+        <View style={styles.usedRow}>
+          <Icon name="check_circle" size={20} color={B.secondary} />
+          <Text style={[T.subheadline, { color: B.onSurface, flex: 1 }]} numberOfLines={1}>
+            {pass.rated_count} {pass.rated_count === 1 ? 'item' : 'items'} rated
+          </Text>
+          <Text style={[T.caption1, styles.usedCode]}>{pass.code}</Text>
         </View>
-        {used && (
-          <View style={styles.qrStamp}>
-            <Icon name="check_circle" size={22} color={B.secondary} />
-            <Text style={[T.headline, { color: B.secondary }]}>Reviewed</Text>
+      ) : (
+        <View style={styles.qrWrap}>
+          <View style={styles.qrFrame}>
+            <QRCode value={`chompproto://pass/${pass.id}`} size={176} />
           </View>
-        )}
-        <Text style={[T.caption1, styles.code]}>{pass.code}</Text>
-        <Text style={[T.caption1, { color: B.onSurfaceVariant, textAlign: 'center' }]} numberOfLines={1}>
-          {used
-            ? `${pass.rated_count} ${pass.rated_count === 1 ? 'item' : 'items'} rated`
-            : pass.status === 'verified'
+          <Text style={[T.caption1, styles.code]}>{pass.code}</Text>
+          <Text style={[T.caption1, { color: B.onSurfaceVariant, textAlign: 'center' }]} numberOfLines={1}>
+            {pass.status === 'verified'
               ? `Purchase verified — rate your ${pass.item_count} ${pass.item_count === 1 ? 'item' : 'items'}`
               : 'Show this at the counter when you order'}
-        </Text>
-      </View>
+          </Text>
+        </View>
+      )}
 
       {pass.status === 'active' && (
         <View style={{ gap: 4 }}>
@@ -293,19 +303,17 @@ const styles = StyleSheet.create({
   status: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, overflow: 'hidden', fontWeight: '700' },
   qrWrap: { alignItems: 'center', gap: 6 },
   qrFrame: { padding: 10, borderRadius: 16, backgroundColor: B.white, borderWidth: 1, borderColor: B.highest },
-  qrStamp: {
-    position: 'absolute',
-    top: 70,
+  code: { color: B.onSurface, fontWeight: '700', letterSpacing: 2 },
+  usedRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: B.lowest,
-    boxShadow: shadowSm,
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: B.low,
   },
-  code: { color: B.onSurface, fontWeight: '700', letterSpacing: 2 },
+  usedCode: { color: B.onSurfaceVariant, fontWeight: '700', letterSpacing: 1 },
   testBtn: {
     height: 48,
     borderRadius: 12,

@@ -1,5 +1,8 @@
-// Every read and write the app makes. Each one calls a database function defined in
-// supabase/migrations, so the diner phone and the business phone share the same data.
+// Every read and write the app makes. Almost all call a database function defined in
+// supabase/migrations (dish search reads public tables directly), so the diner phone and the
+// business phone share the same data.
+import { supabase, supabaseConfigured } from '@/lib/supabase';
+
 import { notifyDbChanged, rpc } from './client';
 
 // --- Types ---------------------------------------------------------------------------------
@@ -71,6 +74,17 @@ export type DishAtRestaurant = Dish & {
 };
 
 export type DishSuggestion = { name: string; spots: number; best: number };
+
+/** One row in dish search: a single dish at a single restaurant. */
+export type DishItem = {
+  id: string;
+  name: string;
+  restaurant_id: string;
+  restaurant_name: string;
+  emoji: string;
+  avg_rating: number;
+  rating_count: number;
+};
 
 export type PassStatus = 'active' | 'verified' | 'reviewed';
 export type Pass = {
@@ -186,6 +200,51 @@ export type NewBusiness = {
 /** Autocomplete for dish search: distinct menu item names, prefix matches first. */
 export function suggestDishes(query: string, limit = 8) {
   return rpc<DishSuggestion[]>('suggest_dishes', { q: query.trim(), lim: limit });
+}
+
+/**
+ * Dish search: every matching dish at every restaurant that serves it, best rated first.
+ * Typing "taco" matches the word anywhere in a dish name. The one read that skips a database
+ * function: it reads the public `dish_stats` view and `restaurants` table, which the
+ * publishable key can already read.
+ */
+export async function searchDishItems(query: string, limit = 30): Promise<DishItem[]> {
+  if (!supabaseConfigured) throw new Error('The shared database isn’t set up yet (.env.local).');
+  // Drop characters that would act as wildcards or break the filter.
+  const term = query.trim().replace(/[%_*\\,()]/g, '');
+  if (!term) return [];
+
+  const { data: dishes, error } = await supabase
+    .from('dish_stats')
+    .select('id, name, restaurant_id, avg_rating, rating_count')
+    .ilike('name', `%${term}%`)
+    .order('avg_rating', { ascending: false })
+    .order('rating_count', { ascending: false })
+    .order('name')
+    .limit(limit);
+  if (error) throw new Error(error.message || 'Something went wrong. Try again.');
+  if (!dishes?.length) return [];
+
+  const ids = [...new Set(dishes.map((d) => d.restaurant_id as string))];
+  const { data: places, error: placesError } = await supabase.from('restaurants').select('id, name, emoji').in('id', ids);
+  if (placesError) throw new Error(placesError.message || 'Something went wrong. Try again.');
+
+  const byId = new Map((places ?? []).map((r) => [r.id as string, r]));
+  return dishes.flatMap((d) => {
+    const place = byId.get(d.restaurant_id as string);
+    if (!place) return [];
+    return [
+      {
+        id: d.id as string,
+        name: d.name as string,
+        restaurant_id: d.restaurant_id as string,
+        restaurant_name: place.name as string,
+        emoji: place.emoji as string,
+        avg_rating: Number(d.avg_rating),
+        rating_count: Number(d.rating_count),
+      },
+    ];
+  });
 }
 
 /** Every restaurant serving the dish, best rated first. */

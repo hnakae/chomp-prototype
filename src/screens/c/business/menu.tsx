@@ -9,7 +9,7 @@ import { formatPrice } from '@/lib/format';
 import { B, T } from '@/screens/b/theme';
 import { Card, Separator, TabHeader } from '@/screens/b/ui';
 
-import { AvocadoLogo, DishThumb, RatingBadge } from '../parts';
+import { AvocadoLogo, DishThumb, goBusinessHome, RatingBadge } from '../parts';
 import { LivePill, OwnerOnly } from './parts';
 
 export default function BusinessMenuC() {
@@ -26,7 +26,7 @@ function Menu({ restaurantId }: { restaurantId: string }) {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <TabHeader title="Menu" logo={<AvocadoLogo />} right={<LivePill />} />
+      <TabHeader title="Menu" logo={<AvocadoLogo />} onLogoPress={goBusinessHome} logoLabel="Go to Dashboard" right={<LivePill />} />
       <FlatList
         data={dishes}
         keyExtractor={(d) => d.id}

@@ -1,7 +1,6 @@
 // Shared database for the diner and business phones (Design C demo).
-// On native this also installs a persistent `localStorage` (backed by expo-sqlite), which the
-// app uses to remember who is signed in on this phone. The web build uses the browser's own.
-import 'expo-sqlite/localStorage/install';
+// Loaded first so `localStorage` exists on iOS/Android (see local-storage.ts / .web.ts).
+import '@/lib/local-storage';
 
 import { createClient } from '@supabase/supabase-js';
 

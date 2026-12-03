@@ -14,7 +14,7 @@ import { businessDashboard, findPass } from '@/db/queries';
 import { B, T } from '@/screens/b/theme';
 import { Card, SectionLabel, TabHeader } from '@/screens/b/ui';
 
-import { AvocadoLogo } from '../parts';
+import { AvocadoLogo, goBusinessHome } from '../parts';
 import { LivePill, openVerify, OwnerOnly, WaitingPasses } from './parts';
 
 export default function BusinessScanC() {
@@ -55,7 +55,7 @@ function Scan({ restaurantId }: { restaurantId: string }) {
 
   return (
     <KeyboardAvoidingView style={[styles.screen, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <TabHeader title="Scan a Pass" logo={<AvocadoLogo />} right={<LivePill />} />
+      <TabHeader title="Scan a Pass" logo={<AvocadoLogo />} onLogoPress={goBusinessHome} logoLabel="Go to Dashboard" right={<LivePill />} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 24 }}>
         <Scanner onScan={(data) => open(data, 'camera')} />
 

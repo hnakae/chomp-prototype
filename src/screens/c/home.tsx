@@ -12,7 +12,7 @@ import { openLate, openStatus } from '@/lib/hours';
 import { B, T, shadowSm } from '@/screens/b/theme';
 import { TabHeader } from '@/screens/b/ui';
 
-import { AvocadoLogo, HeaderAccount, OpenStatusText } from './parts';
+import { AvocadoLogo, goDinerHome, HeaderAccount, OpenStatusText } from './parts';
 
 type FilterKey = 'near' | 'top' | 'open' | 'late';
 const FILTERS: { key: FilterKey; label: string; icon?: IconName; emoji?: string; color?: string }[] = [
@@ -44,7 +44,7 @@ export default function HomeC() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <TabHeader title="Chomp" logo={<AvocadoLogo />} right={<HeaderAccount />} />
+      <TabHeader title="Chomp" logo={<AvocadoLogo />} onLogoPress={goDinerHome} right={<HeaderAccount />} />
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
         <View style={styles.searchWrap}>
           <Pressable

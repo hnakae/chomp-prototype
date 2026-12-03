@@ -21,6 +21,10 @@ export function AvocadoLogo({ size = 20 }: { size?: number }) {
   );
 }
 
+/** Where tapping the 🥑 in a Design C tab header goes: that side's home screen. */
+export const goDinerHome = () => router.navigate('/home');
+export const goBusinessHome = () => router.navigate('/business/dashboard');
+
 /** Header right side: the diner's avatar (opens Profile) or a Sign in pill for guests. */
 export function HeaderAccount() {
   const { user } = useAuth();
@@ -115,7 +119,10 @@ export function openDirections(address: string) {
   Linking.openURL(directionsUrl(address)).catch(() => showToast('Could not open Maps'));
 }
 
-/** "Get QR pass" for a dish. Guests are sent to sign in first; holders jump to their pass. */
+/**
+ * "Get QR pass" for a dish. Guests are sent to sign in first. Saving a pass (or tapping
+ * "View QR pass") opens the Profile tab, where the QR is, closing the screens above it.
+ */
 export function useGetPass() {
   const { user } = useAuth();
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -127,13 +134,14 @@ export function useGetPass() {
       return;
     }
     if (dish.has_pass) {
-      router.navigate('/profile');
+      router.dismissTo('/profile');
       return;
     }
     setBusyId(dish.id);
     try {
       await createPass(user.id, dish.restaurant_id, dish.id);
       showToast('QR pass saved to your profile', '🎟️');
+      router.dismissTo('/profile');
     } catch (error) {
       console.warn('[pass] create failed', error);
       showToast('Could not save the pass — try again');

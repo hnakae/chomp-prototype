@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react';
 import { notifyDbChanged } from '@/db/client';
 import { getUser, verifyCredentials, type Role, type User } from '@/db/queries';
 import { DEMO_USER } from '@/db/seed';
-import '@/lib/supabase'; // installs localStorage on native
+import '@/lib/local-storage'; // installs localStorage on native
 
 type AuthState = { ready: boolean; user: User | null };
 
