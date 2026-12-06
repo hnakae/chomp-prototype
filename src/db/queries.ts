@@ -1,6 +1,7 @@
 // Every read and write the app makes. Almost all call a database function defined in
-// supabase/migrations (dish search reads public tables directly), so the diner phone and the
-// business phone share the same data.
+// supabase/migrations (dish search and the Your Library dish lists read public tables directly),
+// so the diner phone and the business phone share the same data. Dish playlists themselves are
+// saved on the phone (src/lib/playlists.ts).
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 
 import { notifyDbChanged, rpc } from './client';
@@ -82,9 +83,14 @@ export type DishItem = {
   restaurant_id: string;
   restaurant_name: string;
   emoji: string;
+  /** The dish photo, or the restaurant's photo when the dish has none. */
+  image: string | null;
   avg_rating: number;
   rating_count: number;
 };
+
+/** A dish the signed-in diner has rated, with their latest rating. */
+export type RatedDish = DishItem & { my_rating: number; rated_at: string };
 
 export type PassStatus = 'active' | 'verified' | 'reviewed';
 export type Pass = {
@@ -216,18 +222,56 @@ export async function searchDishItems(query: string, limit = 30): Promise<DishIt
 
   const { data: dishes, error } = await supabase
     .from('dish_stats')
-    .select('id, name, restaurant_id, avg_rating, rating_count')
+    .select(DISH_ITEM_COLUMNS)
     .ilike('name', `%${term}%`)
     .order('avg_rating', { ascending: false })
     .order('rating_count', { ascending: false })
     .order('name')
     .limit(limit);
   if (error) throw new Error(error.message || 'Something went wrong. Try again.');
-  if (!dishes?.length) return [];
+  return withRestaurants(dishes ?? []);
+}
 
+/** Dishes by id, with live ratings (for dish playlists). Reads the same public tables as dish search. */
+export async function dishItemsByIds(ids: string[]): Promise<DishItem[]> {
+  if (!supabaseConfigured) throw new Error('The shared database isn’t set up yet (.env.local).');
+  if (!ids.length) return [];
+  const { data: dishes, error } = await supabase.from('dish_stats').select(DISH_ITEM_COLUMNS).in('id', ids);
+  if (error) throw new Error(error.message || 'Something went wrong. Try again.');
+  return withRestaurants(dishes ?? []);
+}
+
+/**
+ * Every dish the diner has rated, their highest rating first ("Rated dishes" in Your Library).
+ * Reads the public `reviews` table; if they rated a dish more than once, the latest rating counts.
+ */
+export async function listMyRatedDishes(userId: string): Promise<RatedDish[]> {
+  if (!supabaseConfigured) throw new Error('The shared database isn’t set up yet (.env.local).');
+  const { data: reviews, error } = await supabase
+    .from('reviews')
+    .select('dish_id, rating, created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+  if (error) throw new Error(error.message || 'Something went wrong. Try again.');
+
+  const latest = new Map<string, { rating: number; created_at: string }>();
+  for (const r of reviews ?? []) {
+    if (!latest.has(r.dish_id as string)) latest.set(r.dish_id as string, { rating: Number(r.rating), created_at: r.created_at as string });
+  }
+  const dishes = await dishItemsByIds([...latest.keys()]);
+  return dishes
+    .map((d) => ({ ...d, my_rating: latest.get(d.id)!.rating, rated_at: latest.get(d.id)!.created_at }))
+    .sort((a, b) => b.my_rating - a.my_rating || b.rated_at.localeCompare(a.rated_at));
+}
+
+const DISH_ITEM_COLUMNS = 'id, name, restaurant_id, image, avg_rating, rating_count';
+
+/** Adds each dish's restaurant name, emoji and photo, dropping dishes whose restaurant is gone. */
+async function withRestaurants(dishes: Record<string, unknown>[]): Promise<DishItem[]> {
+  if (!dishes.length) return [];
   const ids = [...new Set(dishes.map((d) => d.restaurant_id as string))];
-  const { data: places, error: placesError } = await supabase.from('restaurants').select('id, name, emoji').in('id', ids);
-  if (placesError) throw new Error(placesError.message || 'Something went wrong. Try again.');
+  const { data: places, error } = await supabase.from('restaurants').select('id, name, emoji, image').in('id', ids);
+  if (error) throw new Error(error.message || 'Something went wrong. Try again.');
 
   const byId = new Map((places ?? []).map((r) => [r.id as string, r]));
   return dishes.flatMap((d) => {
@@ -240,6 +284,7 @@ export async function searchDishItems(query: string, limit = 30): Promise<DishIt
         restaurant_id: d.restaurant_id as string,
         restaurant_name: place.name as string,
         emoji: place.emoji as string,
+        image: (d.image as string | null) || (place.image as string | null) || null,
         avg_rating: Number(d.avg_rating),
         rating_count: Number(d.rating_count),
       },

@@ -18,11 +18,21 @@ import { ToastHost } from '@/components/toast';
 import { Colors } from '@/constants/theme';
 import { LiveUpdates } from '@/db/live';
 import { DesignProvider } from '@/design/design-context';
+import { B } from '@/screens/b/theme';
+import { glassSheets } from '@/screens/c/library-parts';
 
 const theme = {
   ...DefaultTheme,
   colors: { ...DefaultTheme.colors, primary: Colors.orange, background: Colors.white },
 };
+
+/** Bottom sheets sized to their content, with a grabber (Liquid Glass on iOS 26+). */
+const sheet = {
+  presentation: 'formSheet',
+  sheetAllowedDetents: 'fitToContents',
+  sheetGrabberVisible: true,
+  contentStyle: { backgroundColor: glassSheets ? 'transparent' : B.surface },
+} as const;
 
 export default function RootLayout() {
   // Fonts for the desktop web design. Screens render with the system font until loaded.
@@ -62,6 +72,15 @@ export default function RootLayout() {
               <Stack.Screen name="dish/[name]" />
               <Stack.Screen name="pass/[id]" options={{ presentation: 'modal' }} />
               <Stack.Screen name="review/[orderId]" />
+              {/* Design C Your Library: dish playlists */}
+              <Stack.Screen name="playlist/[id]" />
+              <Stack.Screen name="playlist/new" options={sheet} />
+              <Stack.Screen name="playlist/sort" options={sheet} />
+              <Stack.Screen name="playlist/options" options={sheet} />
+              <Stack.Screen name="playlist/dish-options" options={sheet} />
+              <Stack.Screen name="playlist/name" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="playlist/add-dishes" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="playlist/add-to" options={{ presentation: 'modal' }} />
               {/* Design C business app */}
               <Stack.Screen name="business/(tabs)" />
               <Stack.Screen name="business/verify/[id]" options={{ presentation: 'modal' }} />
