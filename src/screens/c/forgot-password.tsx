@@ -2,8 +2,10 @@
 // code signs the account in with the new password.
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { Keyboard } from 'react-native';
 
 import { requestPasswordReset, resetPassword } from '@/auth/session';
+import { GmailKeyAboveKeyboard, GmailKeyUnderField } from '@/components/gmail-key';
 import { showToast } from '@/components/toast';
 
 import { AuthButton, AuthError, AuthField, AuthLink, AuthNote, AuthShell, CodeField, type AuthTone } from './auth-parts';
@@ -19,6 +21,14 @@ export default function ForgotPasswordC() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [emailFocused, setEmailFocused] = useState(false);
+
+  // The "@gmail.com" key: finish the address and close the keyboard, so Send Code is in view.
+  // (It doesn't send by itself: the person checks the address first.)
+  const pickGmail = (full: string) => {
+    setEmail(full);
+    Keyboard.dismiss();
+  };
 
   const attempt = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -47,7 +57,12 @@ export default function ForgotPasswordC() {
 
   if (step === 'email') {
     return (
-      <AuthShell tone={tone} icon="🔑" title="Reset your password" subtitle="We’ll email you a 6-digit code to choose a new password.">
+      <AuthShell
+        tone={tone}
+        icon="🔑"
+        title="Reset your password"
+        subtitle="We’ll email you a 6-digit code to choose a new password."
+        overlay={<GmailKeyAboveKeyboard email={email} visible={emailFocused} onPick={pickGmail} />}>
         <AuthField
           tone={tone}
           placeholder="Email address"
@@ -58,7 +73,10 @@ export default function ForgotPasswordC() {
           value={email}
           onChangeText={setEmail}
           onSubmitEditing={sendCode}
+          onFocus={() => setEmailFocused(true)}
+          onBlur={() => setEmailFocused(false)}
         />
+        <GmailKeyUnderField email={email} visible={emailFocused} onPick={pickGmail} />
         <AuthError tone={tone} message={error} />
         <AuthButton tone={tone} label="Send Code" busyLabel="Sending…" busy={busy} onPress={sendCode} />
       </AuthShell>

@@ -110,7 +110,7 @@ export default function SignInB() {
             </Pressable>
           </View>
 
-          <Pressable accessibilityRole="link" onPress={() => router.push('/create-account')} style={styles.signup}>
+          <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/create-account', params: { sheet: '1' } })} style={styles.signup}>
             <Text style={[T.subheadline, { color: B.onSurfaceVariant }]}>
               New here? <Text style={{ color: B.accent, fontWeight: '600' }}>Create a free account →</Text>
             </Text>

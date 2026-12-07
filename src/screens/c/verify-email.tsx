@@ -1,7 +1,7 @@
 // Confirm Email — Design C: the 6-digit code from the sign-up email confirms the account and
 // signs it in. `next` says where to go after: the diner feed, or launching the business page
 // that was waiting on the confirmation.
-import { router, useLocalSearchParams } from 'expo-router';
+import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { confirmEmail, launchBusiness, resendEmailCode } from '@/auth/session';
@@ -15,8 +15,17 @@ type Next = 'home' | 'business' | 'launch' | 'launch-no-menu';
 
 /** Where an account lands after signing in: diners on the feed, owners on their dashboard. */
 export function landAfterSignIn(user: User | null) {
-  if (user?.role === 'owner') router.replace(user.restaurant_id ? '/business/dashboard' : '/business/signup/details');
-  else router.replace('/home');
+  if (user?.role === 'owner') landOn(user.restaurant_id ? '/business/dashboard' : '/business/signup/details');
+  else landOn('/home');
+}
+
+/**
+ * Signed in: closes every screen of the sign-in flow first, sheets included, then opens `href`.
+ * Replacing only the top screen would open the app as one more sheet over the sign-in sheet.
+ */
+export function landOn(href: Href) {
+  if (router.canDismiss()) router.dismissAll();
+  router.replace(href);
 }
 
 export default function VerifyEmailC() {
@@ -46,7 +55,7 @@ export default function VerifyEmailC() {
         await launchBusiness(toNewBusiness(draft, next === 'launch'));
         showToast(`${draft.name.trim()} is live on Chomp!`, '🎉');
         resetDraft();
-        router.replace('/business/dashboard');
+        landOn('/business/dashboard');
         return;
       }
       showToast(user ? `Welcome to Chomp, ${user.name.split(' ')[0] || 'friend'}!` : 'Email confirmed', '✅');

@@ -34,6 +34,15 @@ const sheet = {
   contentStyle: { backgroundColor: glassSheets ? 'transparent' : B.surface },
 } as const;
 
+/**
+ * Create account, Confirm email and Forgot password open from the sign-in sheet as well as from
+ * normal pages. The sign-in sheet passes sheet=1, and then they open as sheets too: a normal page
+ * there would be hidden behind the sheet on iOS. Elsewhere they push as normal pages.
+ */
+const sheetFromSignIn = ({ route }: { route: { params?: object } }) => ({
+  presentation: (route.params as { sheet?: string } | undefined)?.sheet ? ('modal' as const) : ('card' as const),
+});
+
 export default function RootLayout() {
   // Fonts for the desktop web design. Screens render with the system font until loaded.
   useFonts({
@@ -60,9 +69,9 @@ export default function RootLayout() {
           <SafeAreaProvider style={{ flex: 1 }}>
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="index" />
-              <Stack.Screen name="create-account" />
-              <Stack.Screen name="verify-email" />
-              <Stack.Screen name="forgot-password" />
+              <Stack.Screen name="create-account" options={sheetFromSignIn} />
+              <Stack.Screen name="verify-email" options={sheetFromSignIn} />
+              <Stack.Screen name="forgot-password" options={sheetFromSignIn} />
               <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
               <Stack.Screen name="business/sign-in" />
               <Stack.Screen name="business/signup" />

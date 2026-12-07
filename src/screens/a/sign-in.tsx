@@ -1,6 +1,6 @@
 // 3. User Sign In
 import { Link, router } from 'expo-router';
-import { useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { GmailKeyAboveKeyboard, GmailKeyUnderField } from '@/components/gmail-key';
 import { Colors, Radius } from '@/constants/theme';
 
 export default function UserSignInScreen() {
@@ -36,9 +37,17 @@ type ViewProps = {
 export function UserSignInView({ onSignIn, onSocial, error, busy, onForgot, hideSocial }: ViewProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [emailFocused, setEmailFocused] = useState(false);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const signIn = () => {
     if (!busy) onSignIn(email, password);
+  };
+
+  // The "@gmail.com" key: finish the address, then go straight to the password.
+  const pickGmail = (full: string) => {
+    setEmail(full);
+    passwordRef.current?.focus();
   };
 
   return (
@@ -76,8 +85,12 @@ export function UserSignInView({ onSignIn, onSocial, error, busy, onForgot, hide
                 autoCapitalize="none"
                 value={email}
                 onChangeText={setEmail}
+                onFocus={() => setEmailFocused(true)}
+                onBlur={() => setEmailFocused(false)}
               />
+              <GmailKeyUnderField email={email} visible={emailFocused} onPick={pickGmail} />
               <TextInput
+                ref={passwordRef}
                 style={styles.input}
                 placeholder="Password"
                 placeholderTextColor="rgba(255,255,255,0.75)"
@@ -123,12 +136,14 @@ export function UserSignInView({ onSignIn, onSocial, error, busy, onForgot, hide
 
           <Text style={styles.footer}>
             New here?{' '}
-            <Link href="/create-account" style={styles.footerLink}>
+            {/* Sign-in is a sheet; sheet=1 opens Create account as a sheet over it. */}
+            <Link href={{ pathname: '/create-account', params: { sheet: '1' } }} style={styles.footerLink}>
               Create a free account →
             </Link>
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
+      <GmailKeyAboveKeyboard email={email} visible={emailFocused} onPick={pickGmail} />
     </SafeAreaView>
   );
 }

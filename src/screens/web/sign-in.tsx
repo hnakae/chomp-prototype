@@ -74,7 +74,7 @@ export default function SignInWeb() {
           <SsoButton label="Continue with Google" glyph="G" onPress={() => router.replace('/home')} />
         </View>
 
-        <Pressable accessibilityRole="link" onPress={() => router.push('/create-account')} style={{ marginTop: 32, alignSelf: 'center' }}>
+        <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/create-account', params: { sheet: '1' } })} style={{ marginTop: 32, alignSelf: 'center' }}>
           <Text style={[T.labelMd, { color: 'rgba(255,255,255,0.9)' }]}>New here? Create a free account →</Text>
         </Pressable>
       </View>

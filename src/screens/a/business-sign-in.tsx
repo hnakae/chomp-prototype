@@ -1,6 +1,6 @@
 // 4. Business Sign In
 import { Link, router } from 'expo-router';
-import { useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { GmailKeyAboveKeyboard, GmailKeyUnderField } from '@/components/gmail-key';
 import { Colors, Radius } from '@/constants/theme';
 
 export default function BusinessSignInScreen() {
@@ -32,9 +33,17 @@ type ViewProps = {
 export function BusinessSignInView({ onSignIn, error, busy, onForgot }: ViewProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [emailFocused, setEmailFocused] = useState(false);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const signIn = () => {
     if (!busy) onSignIn(email, password);
+  };
+
+  // The "@gmail.com" key: finish the address, then go straight to the password.
+  const pickGmail = (full: string) => {
+    setEmail(full);
+    passwordRef.current?.focus();
   };
 
   return (
@@ -59,8 +68,12 @@ export function BusinessSignInView({ onSignIn, error, busy, onForgot }: ViewProp
               autoCapitalize="none"
               value={email}
               onChangeText={setEmail}
+              onFocus={() => setEmailFocused(true)}
+              onBlur={() => setEmailFocused(false)}
             />
+            <GmailKeyUnderField email={email} visible={emailFocused} onPick={pickGmail} />
             <TextInput
+              ref={passwordRef}
               style={styles.input}
               placeholder="Password"
               placeholderTextColor={Colors.darkMuted}
@@ -101,6 +114,7 @@ export function BusinessSignInView({ onSignIn, error, busy, onForgot }: ViewProp
           </View>
         </View>
       </KeyboardAvoidingView>
+      <GmailKeyAboveKeyboard email={email} visible={emailFocused} onPick={pickGmail} />
     </SafeAreaView>
   );
 }

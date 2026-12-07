@@ -1,7 +1,7 @@
 // Shared layout for the Design C account screens (create account, confirm email, forgot
 // password). They match the Design A sign-in screens: orange for diners, dark for businesses.
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -27,6 +27,7 @@ export function AuthShell({
   subtitle,
   children,
   footer,
+  overlay,
 }: {
   tone: AuthTone;
   icon: string;
@@ -34,6 +35,8 @@ export function AuthShell({
   subtitle?: string;
   children: ReactNode;
   footer?: ReactNode;
+  /** Drawn over the whole screen, outside the scrolling form: the iOS "@gmail.com" key. */
+  overlay?: ReactNode;
 }) {
   const t = tones[tone];
   return (
@@ -60,14 +63,21 @@ export function AuthShell({
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </ScrollView>
       </KeyboardAvoidingView>
+      {overlay}
     </SafeAreaView>
   );
 }
 
-export function AuthField({ tone, style, ...props }: TextInputProps & { tone: AuthTone }) {
+export function AuthField({
+  tone,
+  style,
+  ref,
+  ...props
+}: TextInputProps & { tone: AuthTone; ref?: Ref<ComponentRef<typeof TextInput>> }) {
   const t = tones[tone];
   return (
     <TextInput
+      ref={ref}
       placeholderTextColor={t.placeholder}
       style={[styles.input, { backgroundColor: t.field, borderColor: t.border, color: t.text }, style]}
       {...props}
