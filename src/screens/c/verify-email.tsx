@@ -58,6 +58,12 @@ export default function VerifyEmailC() {
         landOn('/business/dashboard');
         return;
       }
+      // A new diner picks a profile photo next (optional); that screen says welcome.
+      if (user?.role === 'diner' && !user.avatar) {
+        showToast('Email confirmed', '✅');
+        landOn('/add-photo');
+        return;
+      }
       showToast(user ? `Welcome to Chomp, ${user.name.split(' ')[0] || 'friend'}!` : 'Email confirmed', '✅');
       landAfterSignIn(user);
     } catch (e) {

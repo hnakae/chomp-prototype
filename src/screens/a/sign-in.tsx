@@ -1,5 +1,5 @@
 // 3. User Sign In
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { type ComponentRef, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -134,13 +134,18 @@ export function UserSignInView({ onSignIn, onSocial, error, busy, onForgot, hide
             )}
           </View>
 
-          <Text style={styles.footer}>
-            New here?{' '}
-            {/* Sign-in is a sheet; sheet=1 opens Create account as a sheet over it. */}
-            <Link href={{ pathname: '/create-account', params: { sheet: '1' } }} style={styles.footerLink}>
-              Create a free account →
-            </Link>
-          </Text>
+          {/* The whole line is the tap target (a finger-sized row, not just the underlined words).
+              Sign-in is a sheet; sheet=1 opens Create account as a sheet over it. */}
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="New here? Create a free account"
+            hitSlop={8}
+            onPress={() => router.push({ pathname: '/create-account', params: { sheet: '1' } })}
+            style={({ pressed }) => [styles.footerTap, pressed && { opacity: 0.6 }]}>
+            <Text style={styles.footer}>
+              New here? <Text style={styles.footerLink}>Create a free account →</Text>
+            </Text>
+          </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
       <GmailKeyAboveKeyboard email={email} visible={emailFocused} onPick={pickGmail} />
@@ -201,8 +206,8 @@ const styles = StyleSheet.create({
   line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.35)' },
   or: { paddingHorizontal: 12, fontSize: 12, fontWeight: '500', color: 'rgba(255,255,255,0.8)' },
   social: { gap: 12 },
+  footerTap: { marginTop: 14, paddingVertical: 10 },
   footer: {
-    paddingTop: 24,
     textAlign: 'center',
     fontSize: 13,
     fontWeight: '500',

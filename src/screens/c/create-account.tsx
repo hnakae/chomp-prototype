@@ -6,7 +6,6 @@ import type { TextInput } from 'react-native';
 
 import { signUpDiner } from '@/auth/session';
 import { GmailKeyAboveKeyboard, GmailKeyUnderField } from '@/components/gmail-key';
-import { showToast } from '@/components/toast';
 
 import { AuthButton, AuthError, AuthField, AuthLink, AuthNote, AuthShell } from './auth-parts';
 import { landOn } from './verify-email';
@@ -36,8 +35,8 @@ export default function CreateAccountC() {
       if (result === 'confirm') {
         router.push({ pathname: '/verify-email', params: { email: email.trim(), next: 'home', ...(sheet ? { sheet } : {}) } });
       } else {
-        showToast(`Welcome to Chomp, ${name.trim().split(' ')[0]}!`, '🥑');
-        landOn('/home');
+        // No email code needed (confirmation off): straight to the optional photo step.
+        landOn('/add-photo');
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');

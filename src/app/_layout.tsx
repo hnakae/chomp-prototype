@@ -72,6 +72,8 @@ export default function RootLayout() {
               <Stack.Screen name="create-account" options={sheetFromSignIn} />
               <Stack.Screen name="verify-email" options={sheetFromSignIn} />
               <Stack.Screen name="forgot-password" options={sheetFromSignIn} />
+              {/* Opens on its own after sign-up (landOn closes the sign-in screens first). */}
+              <Stack.Screen name="add-photo" options={{ gestureEnabled: false }} />
               <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
               <Stack.Screen name="business/sign-in" />
               <Stack.Screen name="business/signup" />

@@ -1,5 +1,5 @@
 // 4. Business Sign In
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { type ComponentRef, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -102,12 +102,17 @@ export function BusinessSignInView({ onSignIn, error, busy, onForgot }: ViewProp
           </View>
 
           <View style={styles.footer}>
-            <Text style={styles.footerText}>
-              New business?{' '}
-              <Link href="/business/signup/details" style={styles.footerLink}>
-                Create a free page →
-              </Link>
-            </Text>
+            {/* The whole line is the tap target, not just the orange words. */}
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel="New business? Create a free page"
+              hitSlop={8}
+              onPress={() => router.push('/business/signup/details')}
+              style={({ pressed }) => [styles.footerTap, pressed && { opacity: 0.6 }]}>
+              <Text style={styles.footerText}>
+                New business? <Text style={styles.footerLink}>Create a free page →</Text>
+              </Text>
+            </Pressable>
             <Pressable accessibilityRole="button" hitSlop={12} onPress={() => router.back()}>
               <Text style={styles.back}>← Back</Text>
             </Pressable>
@@ -151,7 +156,9 @@ const styles = StyleSheet.create({
   forgot: { alignSelf: 'flex-end', marginTop: -4 },
   forgotText: { color: Colors.darkMuted, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
   submitText: { fontWeight: '600' },
-  footer: { marginTop: 20, alignItems: 'center', gap: 16 },
+  // footerTap's padding makes up the rest of the original 20pt top margin and 16pt gap.
+  footer: { marginTop: 8, alignItems: 'center', gap: 4 },
+  footerTap: { paddingVertical: 12, paddingHorizontal: 16 },
   footerText: { fontSize: 12, color: Colors.darkMuted },
   footerLink: { color: Colors.orange, fontWeight: '500' },
   back: { fontSize: 12, color: '#8E8E8E' },

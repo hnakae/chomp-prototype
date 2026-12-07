@@ -23,14 +23,20 @@ export type AuthTone = 'diner' | 'business';
 export function AuthShell({
   tone,
   icon,
+  header,
   title,
   subtitle,
   children,
   footer,
   overlay,
+  hideBack,
 }: {
   tone: AuthTone;
   icon: string;
+  /** Shown instead of the emoji icon (Add photo puts its photo picker here). */
+  header?: ReactNode;
+  /** No back arrow: for a step with nothing to go back to (Add photo, after sign-up). */
+  hideBack?: boolean;
   title: string;
   subtitle?: string;
   children: ReactNode;
@@ -44,17 +50,19 @@ export function AuthShell({
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.topBar}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Back"
-              hitSlop={12}
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
-              <Text style={[styles.back, { color: t.text }]}>←</Text>
-            </Pressable>
+            {hideBack ? null : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Back"
+                hitSlop={12}
+                onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
+                <Text style={[styles.back, { color: t.text }]}>←</Text>
+              </Pressable>
+            )}
           </View>
           <View style={styles.main}>
             <View style={styles.header}>
-              <Text style={styles.icon}>{icon}</Text>
+              {header ?? <Text style={styles.icon}>{icon}</Text>}
               <Text style={[styles.title, { color: t.text }]}>{title}</Text>
               {subtitle ? <Text style={[styles.subtitle, { color: t.muted }]}>{subtitle}</Text> : null}
             </View>
