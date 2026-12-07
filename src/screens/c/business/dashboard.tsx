@@ -22,7 +22,7 @@ export default function BusinessDashboardC() {
 
 function Dashboard({ restaurantId }: { restaurantId: string }) {
   const insets = useSafeAreaInsets();
-  const { data, error } = useDbQuery(`dashboard:${restaurantId}`, () => businessDashboard(restaurantId));
+  const { data, error } = useDbQuery(`dashboard:${restaurantId}`, () => businessDashboard());
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>

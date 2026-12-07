@@ -1,22 +1,23 @@
-// Business Signup · Step 4 of 4 — Design C: the Design A menu builder. "Launch My Page!" saves
-// the whole sign-up to the shared database: the restaurant shows up in diner search right away.
+// Business Signup · Step 4 of 4 — Design C: the Design A menu builder. "Launch My Page!" creates
+// the owner's login, then saves the restaurant: it shows up in diner search right away. When the
+// email must be confirmed first, the code screen launches the page once the code checks out.
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { startOwnerSession } from '@/auth/session';
+import { createBusinessAccount, launchBusiness, useOwnerAuth } from '@/auth/session';
 import { Button } from '@/components/button';
 import { SignupHeader } from '@/components/signup-header';
 import { showToast } from '@/components/toast';
 import { Colors, Radius } from '@/constants/theme';
-import { createBusiness } from '@/db/queries';
 
 import { detailsProblems, emptyDish, resetDraft, toNewBusiness, updateDraft, useDraft, type DraftDish } from './signup-draft';
 
 export default function BusinessMenuStepC() {
   const insets = useSafeAreaInsets();
   const d = useDraft();
+  const { user: owner } = useOwnerAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,7 +26,7 @@ export default function BusinessMenuStepC() {
 
   const launch = async (withMenu: boolean) => {
     if (busy) return;
-    const problems = detailsProblems(d);
+    const problems = detailsProblems(d, !!owner && !owner.restaurant_id);
     if (problems.length > 0) {
       setError(`${problems[0]} Go back to Step 1 to fix it.`);
       return;
@@ -33,9 +34,17 @@ export default function BusinessMenuStepC() {
     setBusy(true);
     setError(null);
     try {
-      const { user } = await createBusiness(toNewBusiness(d, withMenu));
-      startOwnerSession(user);
-      showToast(`${user.name} is live on Chomp!`, '🎉');
+      const business = toNewBusiness(d, withMenu);
+      // Signed in as an owner who hasn't launched a page yet (e.g. they confirmed their email
+      // and then reopened the app): just create the page.
+      if (owner && !owner.restaurant_id) {
+        await launchBusiness(business);
+      } else if ((await createBusinessAccount({ email: d.email, password: d.password }, business)) === 'confirm') {
+        router.push({ pathname: '/verify-email', params: { email: d.email.trim(), next: withMenu ? 'launch' : 'launch-no-menu' } });
+        setBusy(false);
+        return;
+      }
+      showToast(`${business.name} is live on Chomp!`, '🎉');
       router.replace('/business/dashboard');
       resetDraft();
     } catch (e) {

@@ -1,6 +1,6 @@
 # Chomp prototype: what's built
 
-Status as of December 6, 2026, on branch `business-side`. Expo SDK 58, run in Expo Go.
+Status as of December 7, 2026, on branch `replace-auth` (real accounts). Expo SDK 58, run in Expo Go. Database and accounts: see [database.md](database.md).
 
 A toggle bar at the top switches between designs A, B and C (plus Web in a browser).
 
@@ -11,9 +11,12 @@ A toggle bar at the top switches between designs A, B and C (plus Web in a brows
 
 Tabs: Home · Your Library · Profile.
 
-- **Sign in** with email and password. The demo diner's login is in `src/db/seed.ts`. You stay signed in between launches.
-  - The Apple and Google buttons are fake: they sign in as the demo diner.
-  - There is no diner sign-up yet.
+- **Accounts (Supabase Auth):**
+  - **Create account** with name, email and password. Where email confirmation is on, a 6-digit code from the email confirms it.
+  - **Sign in** with email and password; you stay signed in between launches. The demo diner's login is in `src/db/seed.ts`.
+  - **Forgot password:** an emailed 6-digit code, then a new password.
+  - Apple and Google sign-in are hidden until they're built (they need a development build).
+  - One account per phone: a diner or a business owner.
 - **Home feed:** Salem restaurants from the database.
 - **Search is food-first.** Type a food ("al pa" → Al Pastor Tacos · 4 spots), then pick it to see that dish ranked at every place that serves it. Each place shows:
   - open or closed, and today's hours;
@@ -32,13 +35,13 @@ Tabs: Home · Your Library · Profile.
   - The **+** sheet creates a playlist. Shared playlist, Blend and Folder are marked "Coming soon".
   - Each playlist page lets you add dishes, rename the playlist, delete it, and remove dishes.
   - The ⊕ on any dish ranking row adds that dish to a playlist.
-- **Profile:** passes, ratings, Switch to business app, Reset demo data, and Sign out.
+- **Profile:** passes, ratings, Switch to business app (signs you out first), Reset demo data, Sign out, and Delete account.
 
 ## Business app (Design C)
 
 Tabs: Dashboard · Scan · Menu · Profile.
 
-- **Business sign in.** The seeded owner of Copper Comal; the login is in `src/db/seed.ts`.
+- **Business sign in** with Forgot password. The seeded owner of Copper Comal; the login is in `src/db/seed.ts`.
 - **Create a free page** in 4 steps:
   1. details, including the owner's email and password;
   2. a cover photo;
@@ -51,7 +54,7 @@ Tabs: Dashboard · Scan · Menu · Profile.
   - live lists of passes waiting to be verified and of recent ratings.
 - **Scan:** a camera QR scanner, with typing the code as a backup. It rejects passes for another restaurant and passes already used. Then "What did they buy?" leads to **Verify purchase**.
 - **Menu:** dishes ranked by rating, with each dish's standing in Salem.
-- **Profile:** store details and hours, View public page, Switch to diner app, Reset demo data, and Sign out.
+- **Profile:** store details and hours, View public page, Switch to diner app (signs you out first), Reset demo data, Sign out, and Delete account (removes the business page too).
 
 ## Shared
 
@@ -60,12 +63,12 @@ Tabs: Dashboard · Scan · Menu · Profile.
 
 ## What's real and what's demo-only
 
-Design C is not hard-coded, but it isn't production-ready either.
+Design C is not hard-coded. Accounts are now real; the database still needs the `replace-db` work.
 
 | Part | What it is today | What's missing for real use |
 | --- | --- | --- |
-| **Database** | A real hosted Postgres database on Supabase (project `chomp-demo`): 8 tables, a ratings view, about 25 database functions, and live updates. Schema in `supabase/migrations/`, seed in `supabase/seed.sql`. | <ul><li>The data is made up, and Reset demo data wipes it.</li><li>Anyone with the app's public key can read every pass, order and rating, and can call every function.</li><li>One project serves everything: there is no separate development and production database.</li><li>Schema changes are pasted into the Supabase dashboard by hand.</li></ul> |
-| **Auth** | The app's own `users` table. Passwords are stored hashed (bcrypt) and checked inside the database. | <ul><li>There is no session or token. The phone remembers the user record and sends the user's id with each request, and the database trusts that id. Anyone could act as any user.</li><li>Apple and Google sign-in are fake.</li><li>No diner sign-up, password reset or email verification.</li><li>Supabase's own Auth is switched off.</li></ul> |
+| **Database** | A real Postgres database on Supabase: a local copy in Docker for development, and `chomp-demo` in the cloud for demos. Schema changes are migrations pushed with the Supabase CLI (`supabase/migrations/`). Passes, orders and individual ratings are readable only by the diner and that restaurant's owner. | <ul><li>The data is made up (including starting ratings), and Reset demo data wipes it.</li><li>No production project yet (created at launch).</li><li>Distance is a typed-in string; open/closed uses the phone's time zone.</li><li>Photos are stock links; businesses can't upload their own.</li></ul> |
+| **Auth** | Supabase Auth: real accounts with signed session tokens. The database reads who is calling from the token, and every function checks it. Sign-up, email confirmation and password reset use 6-digit codes; Delete account is in the app. | <ul><li>Apple and Google sign-in aren't built yet (need a development build).</li><li>Production needs a mail service for confirmation and reset emails.</li><li>Demo-only buttons (Reset demo data, Test scan) still show; they must be hidden in production.</li></ul> |
 | **Playlists** | Saved on each phone. | Not backed up or synced. Clearing Expo Go's data erases them. |
 | **Designs A, B, Web** | Hard-coded mock data. | Mockups only. |
 

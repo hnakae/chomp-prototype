@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useOwnerAuth } from '@/auth/session';
 import { Button } from '@/components/button';
 import { FieldLabel, TextField } from '@/components/form';
 import { SignupHeader } from '@/components/signup-header';
@@ -14,8 +15,11 @@ import { defaultCover, detailsProblems, updateDraft, useDraft } from './signup-d
 
 export default function BusinessDetailsStepC() {
   const d = useDraft();
+  const { user: owner } = useOwnerAuth();
+  // Signed in as an owner with no page yet: their login already exists.
+  const hasLogin = !!owner && !owner.restaurant_id;
   const [showProblems, setShowProblems] = useState(false);
-  const problems = detailsProblems(d);
+  const problems = detailsProblems(d, hasLogin);
 
   const next = () => {
     if (problems.length > 0) {
@@ -96,6 +100,12 @@ export default function BusinessDetailsStepC() {
             </View>
           </View>
 
+          {hasLogin ? (
+            <View style={styles.loginBox}>
+              <Text style={styles.loginTitle}>🔐 Your login</Text>
+              <Text style={styles.loginHint}>Signed in as {owner.email}. Finish your page to open your dashboard.</Text>
+            </View>
+          ) : (
           <View style={styles.loginBox}>
             <Text style={styles.loginTitle}>🔐 Your login</Text>
             <Text style={styles.loginHint}>You’ll use this to sign in to your business dashboard.</Text>
@@ -123,6 +133,7 @@ export default function BusinessDetailsStepC() {
               />
             </View>
           </View>
+          )}
 
           {showProblems && problems.length > 0 && (
             <View style={styles.problems} accessibilityRole="alert">

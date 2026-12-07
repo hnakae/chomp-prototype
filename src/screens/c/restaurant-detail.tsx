@@ -20,7 +20,7 @@ export default function RestaurantDetailC() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { data, loading } = useDbQuery(`restaurant:${id}:${user?.id ?? ''}`, () => restaurantDetail(id, user?.id ?? null));
+  const { data, loading } = useDbQuery(`restaurant:${id}:${user?.id ?? ''}`, () => restaurantDetail(id));
   const { getPass, busyId } = useGetPass();
 
   if (!data) {

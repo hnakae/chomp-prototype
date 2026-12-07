@@ -4,10 +4,11 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
-import { useAuth } from '@/auth/session';
+import { refreshAccount, useAuth } from '@/auth/session';
 import { Icon } from '@/components/icon';
 import { showToast } from '@/components/toast';
 import { createPass, resetDemoData } from '@/db/queries';
+import { avatarUrl } from '@/lib/avatar';
 import { directionsUrl, formatRating } from '@/lib/format';
 import { openStatus, type DayHours, type OpenTone } from '@/lib/hours';
 import { B, T, shadowSm } from '@/screens/b/theme';
@@ -38,7 +39,7 @@ export function HeaderAccount() {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.navigate('/profile')}>
       {user.avatar ? (
-        <Image source={user.avatar} style={styles.avatar} contentFit="cover" accessible={false} />
+        <Image source={avatarUrl(user.avatar)} style={styles.avatar} contentFit="cover" accessible={false} />
       ) : (
         <View style={[styles.avatar, styles.avatarFallback]}>
           <Icon name="person" size={18} color={B.white} />
@@ -139,7 +140,7 @@ export function useGetPass() {
     }
     setBusyId(dish.id);
     try {
-      await createPass(user.id, dish.restaurant_id, dish.id);
+      await createPass(dish.restaurant_id, dish.id);
       showToast('QR pass saved to your profile', '🎟️');
       router.dismissTo('/profile');
     } catch (error) {
@@ -220,6 +221,43 @@ export function Segmented<V extends string>({
  * Two-tap confirm so it works the same on iOS and web.
  */
 export function ResetDemoButton() {
+  return (
+    <ConfirmFooterButton
+      icon="restart_alt"
+      label="Reset demo data"
+      armedLabel="Tap again: clears passes, ratings & new accounts"
+      onConfirm={async () => {
+        try {
+          await resetDemoData();
+          // Reset removes accounts made by sign-up, possibly this one.
+          const stillHere = await refreshAccount();
+          showToast(stillHere ? 'Demo data cleared on both phones' : 'Demo data cleared, including this test account', '🧹');
+        } catch (e) {
+          showToast(e instanceof Error ? e.message : 'Could not reset — try again');
+        }
+      }}
+    />
+  );
+}
+
+/**
+ * A footer button that needs a second tap within 5 seconds: for actions that are hard to undo
+ * (Reset demo data, Delete account) or that sign you out (switching apps).
+ */
+export function ConfirmFooterButton({
+  icon,
+  label,
+  armedLabel,
+  onConfirm,
+  color = B.error,
+}: {
+  icon: Parameters<typeof Icon>[0]['name'];
+  label: string;
+  /** Says what the second tap will do. */
+  armedLabel: string;
+  onConfirm: () => void | Promise<void>;
+  color?: string;
+}) {
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     if (!armed) return;
@@ -230,19 +268,18 @@ export function ResetDemoButton() {
   const press = async () => {
     if (!armed) return setArmed(true);
     setArmed(false);
-    try {
-      await resetDemoData();
-      showToast('Demo data cleared on both phones', '🧹');
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Could not reset — try again');
-    }
+    await onConfirm();
   };
 
   return (
-    <Pressable accessibilityRole="button" onPress={press} style={[styles.footerBtn, armed && styles.footerBtnArmed]}>
-      <Icon name="restart_alt" size={18} color={armed ? B.white : B.error} />
-      <Text style={[T.subheadline, { color: armed ? B.white : B.error, fontWeight: '600' }]}>
-        {armed ? 'Tap again: clears passes, ratings & new businesses' : 'Reset demo data'}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint={armed ? undefined : 'Tap twice to confirm'}
+      onPress={press}
+      style={[styles.footerBtn, armed && styles.footerBtnArmed]}>
+      <Icon name={icon} size={18} color={armed ? B.white : color} />
+      <Text style={[T.subheadline, { color: armed ? B.white : color, fontWeight: '600', flexShrink: 1, textAlign: 'center' }]}>
+        {armed ? armedLabel : label}
       </Text>
     </Pressable>
   );

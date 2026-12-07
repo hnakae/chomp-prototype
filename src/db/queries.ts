@@ -1,7 +1,10 @@
 // Every read and write the app makes. Almost all call a database function defined in
-// supabase/migrations (dish search and the Your Library dish lists read public tables directly),
-// so the diner phone and the business phone share the same data. Dish playlists themselves are
-// saved on the phone (src/lib/playlists.ts).
+// supabase/migrations (dish search and the Your Library dish lists read tables directly), so the
+// diner phone and the business phone share the same data. Dish playlists themselves are saved on
+// the phone (src/lib/playlists.ts).
+//
+// None of these take the signed-in person's id: the database reads who is calling from the
+// session token (see src/auth/session.ts), so a phone can only act as its own account.
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 
 import { notifyDbChanged, rpc } from './client';
@@ -15,6 +18,7 @@ export type User = {
   name: string;
   handle: string;
   city: string;
+  /** A stored photo's path or a full image URL; show it with avatarUrl() (src/lib/avatar.ts). */
   avatar: string | null;
   role: Role;
   /** The restaurant an owner runs (null for diners). */
@@ -187,8 +191,6 @@ export type BusinessDashboard = {
 };
 
 export type NewBusiness = {
-  email: string;
-  password: string;
   name: string;
   cuisine: string;
   emoji: string;
@@ -243,7 +245,8 @@ export async function dishItemsByIds(ids: string[]): Promise<DishItem[]> {
 
 /**
  * Every dish the diner has rated, their highest rating first ("Rated dishes" in Your Library).
- * Reads the public `reviews` table; if they rated a dish more than once, the latest rating counts.
+ * Reads the `reviews` table, where each diner can only read their own ratings; if they rated a
+ * dish more than once, the latest rating counts.
  */
 export async function listMyRatedDishes(userId: string): Promise<RatedDish[]> {
   if (!supabaseConfigured) throw new Error('The shared database isn’t set up yet (.env.local).');
@@ -293,8 +296,8 @@ async function withRestaurants(dishes: Record<string, unknown>[]): Promise<DishI
 }
 
 /** Every restaurant serving the dish, best rated first. */
-export function dishAcrossRestaurants(name: string, userId: string | null) {
-  return rpc<DishAtRestaurant[]>('dish_across_restaurants', { p_name: name, p_user: userId });
+export function dishAcrossRestaurants(name: string) {
+  return rpc<DishAtRestaurant[]>('dish_across_restaurants', { p_name: name });
 }
 
 /** Place search by restaurant name (cuisine and area also match, ranked lower). */
@@ -307,37 +310,42 @@ export function feedRestaurants() {
   return rpc<RestaurantSummary[]>('feed_restaurants');
 }
 
-export function restaurantDetail(id: string, userId: string | null) {
-  return rpc<{ restaurant: Restaurant; menu: Dish[]; hours: HoursRow[] } | null>('restaurant_detail', {
-    p_id: id,
-    p_user: userId,
-  });
+export function restaurantDetail(id: string) {
+  return rpc<{ restaurant: Restaurant; menu: Dish[]; hours: HoursRow[] } | null>('restaurant_detail', { p_id: id });
 }
 
 // --- Accounts ------------------------------------------------------------------------------
 
-/** The account for this email + password and role, or null when they don't match. */
-export function verifyCredentials(email: string, password: string, role: Role) {
-  return rpc<User | null>('sign_in', { p_email: email.trim(), p_password: password, p_role: role });
+/** The signed-in account's profile (null when signed out). Sign-in itself is Supabase Auth. */
+export function getMyProfile() {
+  return rpc<User | null>('my_profile');
 }
 
-export function getUser(id: string) {
-  return rpc<User | null>('get_user', { p_id: id });
-}
-
-/** Business sign-up: creates the restaurant, its hours and menu, and the owner's login. */
+/**
+ * Business sign-up, step 2: the owner's login exists (see createBusinessAccount in
+ * src/auth/session.ts); this creates their restaurant, its hours and menu.
+ */
 export async function createBusiness(input: NewBusiness) {
   const result = await rpc<{ user: User; restaurant_id: string }>('create_business', { p: input });
   notifyDbChanged();
   return result;
 }
 
+/** Saves (or with null, clears) the signed-in account's profile photo: a path in the avatars bucket. */
+export function setMyAvatar(path: string | null) {
+  return rpc<User>('set_my_avatar', { p_path: path });
+}
+
+/** Deletes the signed-in account, its passes and ratings (and an owner's business page). */
+export async function deleteMyAccount() {
+  await rpc<null>('delete_my_account');
+}
+
 // --- QR passes -----------------------------------------------------------------------------
 
 /** Saves a QR pass for a planned visit. Reuses an existing active pass for the same dish. */
-export async function createPass(userId: string, restaurantId: string, dishId: string) {
+export async function createPass(restaurantId: string, dishId: string) {
   const result = await rpc<{ id: string; created: boolean }>('create_pass', {
-    p_user: userId,
     p_restaurant: restaurantId,
     p_dish: dishId,
   });
@@ -345,10 +353,12 @@ export async function createPass(userId: string, restaurantId: string, dishId: s
   return result;
 }
 
-export function listPasses(userId: string) {
-  return rpc<Pass[]>('list_passes', { p_user: userId });
+/** The signed-in diner's passes. */
+export function listPasses() {
+  return rpc<Pass[]>('list_passes');
 }
 
+/** A pass, if the signed-in account may see it (its diner, or the restaurant's owner). */
 export function getPass(id: string) {
   return rpc<Pass | null>('get_pass', { p_id: id });
 }
@@ -360,17 +370,24 @@ export function findPass(scanned: string) {
 }
 
 /**
- * The restaurant's side of a scan: record which menu items were bought on this pass.
- * `restaurantId` is the signed-in owner's restaurant (passes for other places are rejected);
- * leave it out for the diner's "Test scan" shortcut.
+ * The restaurant's side of a scan: record which menu items were bought on this pass. Only the
+ * signed-in owner of the pass's restaurant can do this.
  */
-export async function verifyPurchase(passId: string, dishIds: string[], restaurantId?: string) {
+export async function verifyPurchase(passId: string, dishIds: string[]) {
+  return recordPurchase('verify_purchase', passId, dishIds);
+}
+
+/**
+ * The diner's "Test scan (no business phone)" shortcut for rehearsing alone: verifies their own
+ * pass. Demo-only: the function exists on the local database and chomp-demo, not in production.
+ */
+export async function testScan(passId: string, dishIds: string[]) {
+  return recordPurchase('demo_test_scan', passId, dishIds);
+}
+
+async function recordPurchase(fn: 'verify_purchase' | 'demo_test_scan', passId: string, dishIds: string[]) {
   if (dishIds.length === 0) throw new Error('Select at least one item.');
-  const result = await rpc<{ order_id: string; already: boolean }>('verify_purchase', {
-    p_pass: passId,
-    p_dishes: dishIds,
-    p_restaurant: restaurantId ?? null,
-  });
+  const result = await rpc<{ order_id: string; already: boolean }>(fn, { p_pass: passId, p_dishes: dishIds });
   notifyDbChanged();
   return result.order_id;
 }
@@ -381,11 +398,10 @@ export function getOrder(orderId: string) {
 
 export type ReviewInput = { dishId: string; rating: number; comment: string };
 
-/** Saves the diner's ratings for a verified order and marks its pass as reviewed. */
-export async function submitReviews(orderId: string, userId: string, reviews: ReviewInput[]) {
+/** Saves the signed-in diner's ratings for their verified order and marks its pass as reviewed. */
+export async function submitReviews(orderId: string, reviews: ReviewInput[]) {
   await rpc<null>('submit_reviews', {
     p_order: orderId,
-    p_user: userId,
     p_reviews: reviews.map((r) => ({ dish_id: r.dishId, rating: r.rating, comment: r.comment })),
   });
   notifyDbChanged();
@@ -396,24 +412,27 @@ export function dishStanding(dishId: string) {
   return rpc<RankedDish | null>('dish_standing', { p_dish: dishId });
 }
 
-export function listMyReviews(userId: string) {
-  return rpc<MyReview[]>('list_my_reviews', { p_user: userId });
+/** The signed-in diner's ratings. */
+export function listMyReviews() {
+  return rpc<MyReview[]>('list_my_reviews');
 }
 
 // --- Business ------------------------------------------------------------------------------
 
-export function businessDashboard(restaurantId: string) {
-  return rpc<BusinessDashboard | null>('business_dashboard', { p_restaurant: restaurantId });
+/** The signed-in owner's restaurant dashboard. */
+export function businessDashboard() {
+  return rpc<BusinessDashboard | null>('business_dashboard');
 }
 
-/** The owner's menu ranked by live dish rating. */
-export function businessMenu(restaurantId: string) {
-  return rpc<RankedDish[]>('business_menu', { p_restaurant: restaurantId });
+/** The signed-in owner's menu ranked by live dish rating. */
+export function businessMenu() {
+  return rpc<RankedDish[]>('business_menu');
 }
 
 /**
- * Clears everything the demo creates: passes, purchases, ratings and businesses made through
- * sign-up. Seeded restaurants and the demo accounts stay.
+ * Clears everything the demo creates: passes, purchases, ratings, and businesses and accounts
+ * made through sign-up. Seeded restaurants and the demo accounts stay. Demo-only (local database
+ * and chomp-demo).
  */
 export async function resetDemoData() {
   await rpc<null>('reset_demo');

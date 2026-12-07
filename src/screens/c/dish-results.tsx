@@ -21,7 +21,7 @@ export default function DishResultsC() {
   const { name } = useLocalSearchParams<{ name: string }>();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { data, loading } = useDbQuery(`dish-results:${name}:${user?.id ?? ''}`, () => dishAcrossRestaurants(name, user?.id ?? null));
+  const { data, loading } = useDbQuery(`dish-results:${name}:${user?.id ?? ''}`, () => dishAcrossRestaurants(name));
   const { getPass, busyId } = useGetPass();
   const rows = data ?? [];
 

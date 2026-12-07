@@ -14,7 +14,9 @@ import { Card, Separator } from '@/screens/b/ui';
 export function OwnerOnly({ children }: { children: (owner: User & { restaurant_id: string }) => ReactNode }) {
   const { user, ready } = useOwnerAuth();
   if (!ready) return null;
-  if (!user || !user.restaurant_id) return <Redirect href="/business/sign-in" />;
+  if (!user) return <Redirect href="/business/sign-in" />;
+  // Signed in, but the page was never launched (e.g. the app closed after confirming the email).
+  if (!user.restaurant_id) return <Redirect href="/business/signup/details" />;
   return <>{children(user as User & { restaurant_id: string })}</>;
 }
 

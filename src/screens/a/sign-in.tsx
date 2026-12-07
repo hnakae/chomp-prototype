@@ -26,10 +26,14 @@ type ViewProps = {
   /** Shown under the password field (Design C uses it for wrong-password errors). */
   error?: string | null;
   busy?: boolean;
+  /** Design C: shows "Forgot password?" under the password field. */
+  onForgot?: () => void;
+  /** Design C: hides the Apple/Google buttons until real social sign-in exists. */
+  hideSocial?: boolean;
 };
 
 /** The Design A sign-in screen; Design C reuses it with real authentication. */
-export function UserSignInView({ onSignIn, onSocial, error, busy }: ViewProps) {
+export function UserSignInView({ onSignIn, onSocial, error, busy, onForgot, hideSocial }: ViewProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -83,6 +87,11 @@ export function UserSignInView({ onSignIn, onSocial, error, busy }: ViewProps) {
                 onChangeText={setPassword}
                 onSubmitEditing={signIn}
               />
+              {onForgot ? (
+                <Pressable accessibilityRole="button" hitSlop={8} onPress={onForgot} style={styles.forgot}>
+                  <Text style={styles.forgotText}>Forgot password?</Text>
+                </Pressable>
+              ) : null}
               {error ? (
                 <Text style={styles.error} accessibilityRole="alert">
                   {error}
@@ -96,16 +105,20 @@ export function UserSignInView({ onSignIn, onSocial, error, busy }: ViewProps) {
               />
             </View>
 
-            <View style={styles.divider}>
-              <View style={styles.line} />
-              <Text style={styles.or}>or</Text>
-              <View style={styles.line} />
-            </View>
+            {hideSocial ? null : (
+              <>
+                <View style={styles.divider}>
+                  <View style={styles.line} />
+                  <Text style={styles.or}>or</Text>
+                  <View style={styles.line} />
+                </View>
 
-            <View style={styles.social}>
-              <Button label="🍎  Continue with Apple" variant="glass" onPress={onSocial} />
-              <Button label="🔵  Continue with Google" variant="glass" onPress={onSocial} />
-            </View>
+                <View style={styles.social}>
+                  <Button label="🍎  Continue with Apple" variant="glass" onPress={onSocial} />
+                  <Button label="🔵  Continue with Google" variant="glass" onPress={onSocial} />
+                </View>
+              </>
+            )}
           </View>
 
           <Text style={styles.footer}>
@@ -157,6 +170,8 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   submit: { height: 50, marginTop: 6 },
+  forgot: { alignSelf: 'flex-end', marginTop: -4 },
+  forgotText: { color: Colors.white, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
   error: {
     color: Colors.white,
     backgroundColor: 'rgba(120,20,0,0.35)',

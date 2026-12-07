@@ -1,5 +1,6 @@
 // Live updates between the diner phone and the business phone. Any change to passes, ratings
-// or restaurants reloads the mounted screens; a few changes also show a toast:
+// or restaurants reloads the mounted screens; a few changes also show a toast. The database only
+// sends each phone the passes and ratings its account may read (its own, or its restaurant's):
 //   diner side:    "Copper Comal verified your purchase · rate 3 items"
 //   business side: "New QR pass: Alex Rivera · Al Pastor Tacos", "2 new ratings just came in"
 import { usePathname } from 'expo-router';

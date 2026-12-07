@@ -61,6 +61,8 @@ export default function RootLayout() {
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="index" />
               <Stack.Screen name="create-account" />
+              <Stack.Screen name="verify-email" />
+              <Stack.Screen name="forgot-password" />
               <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
               <Stack.Screen name="business/sign-in" />
               <Stack.Screen name="business/signup" />

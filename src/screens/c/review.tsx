@@ -54,7 +54,7 @@ export default function ReviewC() {
       const entries = order.items
         .filter((i) => (draft[i.dish_id]?.rating ?? 0) > 0)
         .map((i) => ({ dishId: i.dish_id, rating: draft[i.dish_id]!.rating, comment: draft[i.dish_id]!.comment }));
-      await submitReviews(order.id, user.id, entries);
+      await submitReviews(order.id, entries);
       const standings = await Promise.all(
         entries.map(async (e) => ({ ...(await dishStanding(e.dishId))!, dishId: e.dishId, given: e.rating })),
       );

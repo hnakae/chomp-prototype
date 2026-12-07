@@ -23,7 +23,7 @@ export default function BusinessScanC() {
 
 function Scan({ restaurantId }: { restaurantId: string }) {
   const insets = useSafeAreaInsets();
-  const { data } = useDbQuery(`dashboard:${restaurantId}`, () => businessDashboard(restaurantId));
+  const { data } = useDbQuery(`dashboard:${restaurantId}`, () => businessDashboard());
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
   const [looking, setLooking] = useState(false);

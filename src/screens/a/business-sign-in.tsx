@@ -24,10 +24,12 @@ type ViewProps = {
   /** Shown under the password field (Design C uses it for wrong-password errors). */
   error?: string | null;
   busy?: boolean;
+  /** Design C: shows "Forgot password?" under the password field. */
+  onForgot?: () => void;
 };
 
 /** The Design A business sign-in screen; Design C reuses it with real authentication. */
-export function BusinessSignInView({ onSignIn, error, busy }: ViewProps) {
+export function BusinessSignInView({ onSignIn, error, busy, onForgot }: ViewProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -68,6 +70,11 @@ export function BusinessSignInView({ onSignIn, error, busy }: ViewProps) {
               onChangeText={setPassword}
               onSubmitEditing={signIn}
             />
+            {onForgot ? (
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={onForgot} style={styles.forgot}>
+                <Text style={styles.forgotText}>Forgot password?</Text>
+              </Pressable>
+            ) : null}
             {error ? (
               <Text style={styles.error} accessibilityRole="alert">
                 {error}
@@ -127,6 +134,8 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   submit: { marginTop: 4, minHeight: 50 },
+  forgot: { alignSelf: 'flex-end', marginTop: -4 },
+  forgotText: { color: Colors.darkMuted, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
   submitText: { fontWeight: '600' },
   footer: { marginTop: 20, alignItems: 'center', gap: 16 },
   footerText: { fontSize: 12, color: Colors.darkMuted },

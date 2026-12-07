@@ -19,7 +19,7 @@ export default function BusinessMenuC() {
 function Menu({ restaurantId }: { restaurantId: string }) {
   const insets = useSafeAreaInsets();
   const { data, loading } = useDbQuery(`biz-menu:${restaurantId}`, async () => {
-    const [dishes, detail] = await Promise.all([businessMenu(restaurantId), restaurantDetail(restaurantId, null)]);
+    const [dishes, detail] = await Promise.all([businessMenu(), restaurantDetail(restaurantId)]);
     return { dishes, emoji: detail?.restaurant.emoji ?? '🍽️' };
   });
   const dishes = data?.dishes ?? [];
