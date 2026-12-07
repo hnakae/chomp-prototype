@@ -88,22 +88,24 @@ export function parsePrice(text: string) {
   return Number.isFinite(value) ? Math.round(value * 100) : 0;
 }
 
-/** Problems that block step 1, in the order the fields appear. */
-export function detailsProblems(d: Draft) {
+/**
+ * Problems that block step 1, in the order the fields appear. `hasLogin`: an owner is already
+ * signed in without a page yet (they confirmed their email, then reopened the app), so the login
+ * fields are skipped.
+ */
+export function detailsProblems(d: Draft, hasLogin = false) {
   const problems: string[] = [];
   if (!d.name.trim()) problems.push('Add your business name.');
   if (!d.cuisine) problems.push('Pick a cuisine type.');
   if (!d.address.trim()) problems.push('Add your address so diners can find you.');
-  if (!/^\S+@\S+\.\S+$/.test(d.email.trim())) problems.push('Add a valid email for your login.');
-  if (d.password.length < 6) problems.push('Use a password with at least 6 characters.');
+  if (!hasLogin && !/^\S+@\S+\.\S+$/.test(d.email.trim())) problems.push('Add a valid email for your login.');
+  if (!hasLogin && d.password.length < 6) problems.push('Use a password with at least 6 characters.');
   return problems;
 }
 
 /** The draft as the database expects it. `withMenu: false` is "Skip — add menu later". */
 export function toNewBusiness(d: Draft, withMenu: boolean): NewBusiness {
   return {
-    email: d.email.trim(),
-    password: d.password,
     name: d.name.trim(),
     cuisine: d.cuisine,
     emoji: d.emoji,

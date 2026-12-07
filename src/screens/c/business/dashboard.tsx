@@ -13,7 +13,7 @@ import { formatRating, formatWhen } from '@/lib/format';
 import { B, T } from '@/screens/b/theme';
 import { Card, PrimaryButton, SectionLabel, Separator, TabHeader } from '@/screens/b/ui';
 
-import { AvocadoLogo, DishThumb, OpenStatusText, RatingBadge } from '../parts';
+import { AvocadoLogo, DishThumb, goBusinessHome, OpenStatusText, RatingBadge } from '../parts';
 import { LivePill, Metric, MetricRow, OwnerOnly, shortName, WaitingPasses } from './parts';
 
 export default function BusinessDashboardC() {
@@ -22,11 +22,11 @@ export default function BusinessDashboardC() {
 
 function Dashboard({ restaurantId }: { restaurantId: string }) {
   const insets = useSafeAreaInsets();
-  const { data, error } = useDbQuery(`dashboard:${restaurantId}`, () => businessDashboard(restaurantId));
+  const { data, error } = useDbQuery(`dashboard:${restaurantId}`, () => businessDashboard());
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <TabHeader title="Business Dashboard" logo={<AvocadoLogo />} right={<LivePill />} />
+      <TabHeader title="Business Dashboard" logo={<AvocadoLogo />} onLogoPress={goBusinessHome} logoLabel="Go to Dashboard" right={<LivePill />} />
       {!data ? (
         <View style={styles.center}>
           <Text style={[T.subheadline, { color: B.onSurfaceVariant }]}>{error ? error.message : 'Loading your dashboard…'}</Text>

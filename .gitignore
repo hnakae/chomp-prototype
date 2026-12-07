@@ -44,3 +44,5 @@ example
 
 #dev history
 history.md
+# Private service logins and passwords. Never commit.
+docs/accounts/

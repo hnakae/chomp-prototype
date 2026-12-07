@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { signOutBusiness } from '@/auth/session';
+import { deleteAccount, signOutBusiness } from '@/auth/session';
 import { Icon, type IconName } from '@/components/icon';
 import { showToast } from '@/components/toast';
 import { useDbQuery } from '@/db/client';
@@ -13,7 +13,7 @@ import { todaysHours, weekRows } from '@/lib/hours';
 import { B, T } from '@/screens/b/theme';
 import { Card, SectionLabel, Separator, TabHeader } from '@/screens/b/ui';
 
-import { AvocadoLogo, FooterButton, OpenStatusText, openDirections, ResetDemoButton } from '../parts';
+import { AvocadoLogo, ConfirmFooterButton, FooterButton, goBusinessHome, OpenStatusText, openDirections, ResetDemoButton } from '../parts';
 import { OwnerOnly } from './parts';
 
 export default function BusinessProfileC() {
@@ -22,7 +22,7 @@ export default function BusinessProfileC() {
 
 function Profile({ owner, restaurantId }: { owner: User; restaurantId: string }) {
   const insets = useSafeAreaInsets();
-  const { data } = useDbQuery(`biz-profile:${restaurantId}`, () => restaurantDetail(restaurantId, null));
+  const { data } = useDbQuery(`biz-profile:${restaurantId}`, () => restaurantDetail(restaurantId));
 
   const signOut = async () => {
     await signOutBusiness();
@@ -34,6 +34,8 @@ function Profile({ owner, restaurantId }: { owner: User; restaurantId: string })
       <TabHeader
         title="Business Profile"
         logo={<AvocadoLogo />}
+        onLogoPress={goBusinessHome}
+        logoLabel="Go to Dashboard"
         right={
           <Pressable accessibilityRole="button" accessibilityLabel="Sign out of the business" hitSlop={8} onPress={signOut} style={styles.headerBtn}>
             <Icon name="logout" size={20} color={B.onSurfaceVariant} />
@@ -101,9 +103,33 @@ function Profile({ owner, restaurantId }: { owner: User; restaurantId: string })
               color={B.primaryContainer}
               onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: restaurantId } })}
             />
-            <FooterButton icon="restaurant" label="Switch to diner app" onPress={() => router.replace('/home')} />
+            <ConfirmFooterButton
+              icon="restaurant"
+              label="Switch to diner app"
+              armedLabel="Tap again: signs you out, then opens the diner app"
+              color={B.onSurfaceVariant}
+              onConfirm={async () => {
+                // One account per phone: diners browse as guests or sign in with their own login.
+                await signOutBusiness();
+                router.replace('/home');
+              }}
+            />
             <ResetDemoButton />
             <FooterButton icon="logout" label="Sign Out" onPress={signOut} />
+            <ConfirmFooterButton
+              icon="delete"
+              label="Delete account"
+              armedLabel="Tap again: deletes your account and your business page"
+              onConfirm={async () => {
+                try {
+                  await deleteAccount();
+                  showToast('Your account and business page were deleted', '👋');
+                  router.replace('/business/sign-in');
+                } catch (e) {
+                  showToast(e instanceof Error ? e.message : 'Could not delete the account — try again');
+                }
+              }}
+            />
             <Text style={[T.caption1, { color: B.outline, textAlign: 'center' }]}>Signed in as {owner.email}</Text>
           </View>
         </ScrollView>

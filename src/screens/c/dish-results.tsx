@@ -14,13 +14,14 @@ import { todaysHours } from '@/lib/hours';
 import { B, T, shadowSm } from '@/screens/b/theme';
 import { NavBar } from '@/screens/b/ui';
 
+import { AddToPlaylistButton } from './library-parts';
 import { MyRatingChip, OpenStatusText, openDirections, PassButton, RatingBadge, useGetPass } from './parts';
 
 export default function DishResultsC() {
   const { name } = useLocalSearchParams<{ name: string }>();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { data, loading } = useDbQuery(`dish-results:${name}:${user?.id ?? ''}`, () => dishAcrossRestaurants(name, user?.id ?? null));
+  const { data, loading } = useDbQuery(`dish-results:${name}:${user?.id ?? ''}`, () => dishAcrossRestaurants(name));
   const { getPass, busyId } = useGetPass();
   const rows = data ?? [];
 
@@ -111,7 +112,19 @@ function ResultCard({ row, rank, busy, onGetPass }: { row: DishAtRestaurant; ran
 
       <View style={styles.actions}>
         {row.my_rating ? <MyRatingChip rating={row.my_rating} /> : <View />}
-        <PassButton hasPass={!!row.has_pass} busy={busy} primary={top} onPress={onGetPass} />
+        <View style={styles.actionsRight}>
+          <AddToPlaylistButton
+            dish={{
+              dish_id: row.id,
+              name: row.name,
+              restaurant_id: row.restaurant_id,
+              restaurant_name: row.restaurant_name,
+              emoji: row.emoji,
+              image: row.image || row.restaurant_image || null,
+            }}
+          />
+          <PassButton hasPass={!!row.has_pass} busy={busy} primary={top} onPress={onGetPass} />
+        </View>
       </View>
     </View>
   );
@@ -156,5 +169,6 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 12,
   },
+  actionsRight: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   hint: { color: B.onSurfaceVariant, textAlign: 'center', paddingTop: 4 },
 });

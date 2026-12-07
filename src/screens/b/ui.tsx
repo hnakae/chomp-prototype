@@ -36,13 +36,36 @@ export function NavBar({ title, right, background = B.grouped }: { title: string
  * Header used on the tab screens: flame badge + title + avatar.
  * Design C passes its own `logo` (the Design A avocado) and `right` content.
  */
-export function TabHeader({ title, logo, right }: { title: string; logo?: ReactNode; right?: ReactNode }) {
+export function TabHeader({
+  title,
+  logo,
+  right,
+  onLogoPress,
+  logoLabel = 'Go to Home',
+}: {
+  title: string;
+  logo?: ReactNode;
+  right?: ReactNode;
+  /** Makes the logo badge a link (Design C: back to the home screen). */
+  onLogoPress?: () => void;
+  logoLabel?: string;
+}) {
+  const badge = logo ?? <Icon name="local_fire_department" size={22} color={B.primaryContainer} />;
   return (
     <View style={styles.tabHeader}>
       <View style={styles.tabHeaderLeft}>
-        <View style={styles.flameBadge}>
-          {logo ?? <Icon name="local_fire_department" size={22} color={B.primaryContainer} />}
-        </View>
+        {onLogoPress ? (
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={logoLabel}
+            hitSlop={6}
+            onPress={onLogoPress}
+            style={({ pressed }) => [styles.flameBadge, pressed && { opacity: 0.7 }]}>
+            {badge}
+          </Pressable>
+        ) : (
+          <View style={styles.flameBadge}>{badge}</View>
+        )}
         <Text style={[T.headline, { color: B.onSurface }]}>{title}</Text>
       </View>
       {right ?? (

@@ -1,6 +1,6 @@
 // 3. User Sign In
-import { Link, router } from 'expo-router';
-import { useState } from 'react';
+import { router } from 'expo-router';
+import { type ComponentRef, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { GmailKeyAboveKeyboard, GmailKeyUnderField } from '@/components/gmail-key';
 import { Colors, Radius } from '@/constants/theme';
 
 export default function UserSignInScreen() {
@@ -26,15 +27,27 @@ type ViewProps = {
   /** Shown under the password field (Design C uses it for wrong-password errors). */
   error?: string | null;
   busy?: boolean;
+  /** Design C: shows "Forgot password?" under the password field. */
+  onForgot?: () => void;
+  /** Design C: hides the Apple/Google buttons until real social sign-in exists. */
+  hideSocial?: boolean;
 };
 
 /** The Design A sign-in screen; Design C reuses it with real authentication. */
-export function UserSignInView({ onSignIn, onSocial, error, busy }: ViewProps) {
+export function UserSignInView({ onSignIn, onSocial, error, busy, onForgot, hideSocial }: ViewProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [emailFocused, setEmailFocused] = useState(false);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const signIn = () => {
     if (!busy) onSignIn(email, password);
+  };
+
+  // The "@gmail.com" key: finish the address, then go straight to the password.
+  const pickGmail = (full: string) => {
+    setEmail(full);
+    passwordRef.current?.focus();
   };
 
   return (
@@ -72,8 +85,12 @@ export function UserSignInView({ onSignIn, onSocial, error, busy }: ViewProps) {
                 autoCapitalize="none"
                 value={email}
                 onChangeText={setEmail}
+                onFocus={() => setEmailFocused(true)}
+                onBlur={() => setEmailFocused(false)}
               />
+              <GmailKeyUnderField email={email} visible={emailFocused} onPick={pickGmail} />
               <TextInput
+                ref={passwordRef}
                 style={styles.input}
                 placeholder="Password"
                 placeholderTextColor="rgba(255,255,255,0.75)"
@@ -83,6 +100,11 @@ export function UserSignInView({ onSignIn, onSocial, error, busy }: ViewProps) {
                 onChangeText={setPassword}
                 onSubmitEditing={signIn}
               />
+              {onForgot ? (
+                <Pressable accessibilityRole="button" hitSlop={8} onPress={onForgot} style={styles.forgot}>
+                  <Text style={styles.forgotText}>Forgot password?</Text>
+                </Pressable>
+              ) : null}
               {error ? (
                 <Text style={styles.error} accessibilityRole="alert">
                   {error}
@@ -96,26 +118,37 @@ export function UserSignInView({ onSignIn, onSocial, error, busy }: ViewProps) {
               />
             </View>
 
-            <View style={styles.divider}>
-              <View style={styles.line} />
-              <Text style={styles.or}>or</Text>
-              <View style={styles.line} />
-            </View>
+            {hideSocial ? null : (
+              <>
+                <View style={styles.divider}>
+                  <View style={styles.line} />
+                  <Text style={styles.or}>or</Text>
+                  <View style={styles.line} />
+                </View>
 
-            <View style={styles.social}>
-              <Button label="🍎  Continue with Apple" variant="glass" onPress={onSocial} />
-              <Button label="🔵  Continue with Google" variant="glass" onPress={onSocial} />
-            </View>
+                <View style={styles.social}>
+                  <Button label="🍎  Continue with Apple" variant="glass" onPress={onSocial} />
+                  <Button label="🔵  Continue with Google" variant="glass" onPress={onSocial} />
+                </View>
+              </>
+            )}
           </View>
 
-          <Text style={styles.footer}>
-            New here?{' '}
-            <Link href="/create-account" style={styles.footerLink}>
-              Create a free account →
-            </Link>
-          </Text>
+          {/* The whole line is the tap target (a finger-sized row, not just the underlined words).
+              Sign-in is a sheet; sheet=1 opens Create account as a sheet over it. */}
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="New here? Create a free account"
+            hitSlop={8}
+            onPress={() => router.push({ pathname: '/create-account', params: { sheet: '1' } })}
+            style={({ pressed }) => [styles.footerTap, pressed && { opacity: 0.6 }]}>
+            <Text style={styles.footer}>
+              New here? <Text style={styles.footerLink}>Create a free account →</Text>
+            </Text>
+          </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
+      <GmailKeyAboveKeyboard email={email} visible={emailFocused} onPick={pickGmail} />
     </SafeAreaView>
   );
 }
@@ -157,6 +190,8 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   submit: { height: 50, marginTop: 6 },
+  forgot: { alignSelf: 'flex-end', marginTop: -4 },
+  forgotText: { color: Colors.white, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
   error: {
     color: Colors.white,
     backgroundColor: 'rgba(120,20,0,0.35)',
@@ -171,8 +206,8 @@ const styles = StyleSheet.create({
   line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.35)' },
   or: { paddingHorizontal: 12, fontSize: 12, fontWeight: '500', color: 'rgba(255,255,255,0.8)' },
   social: { gap: 12 },
+  footerTap: { marginTop: 14, paddingVertical: 10 },
   footer: {
-    paddingTop: 24,
     textAlign: 'center',
     fontSize: 13,
     fontWeight: '500',

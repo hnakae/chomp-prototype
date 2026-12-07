@@ -15,7 +15,7 @@ import { QRCode } from '@/components/qr-code';
 import { showToast } from '@/components/toast';
 import { useDbQuery } from '@/db/client';
 import { markVerifiedHere } from '@/db/live';
-import { getPass, restaurantDetail, verifyPurchase, type Pass } from '@/db/queries';
+import { getPass, restaurantDetail, testScan, verifyPurchase, type Pass } from '@/db/queries';
 import { formatPrice, formatWhen } from '@/lib/format';
 import { B, T, shadowSm } from '@/screens/b/theme';
 import { Card, SectionLabel, Separator } from '@/screens/b/ui';
@@ -32,7 +32,7 @@ export function PassVerify({ mode }: { mode: Mode }) {
   const { data } = useDbQuery(`pass-verify:${id}`, async () => {
     const pass = await getPass(id);
     if (!pass) return null;
-    const detail = await restaurantDetail(pass.restaurant_id, null);
+    const detail = await restaurantDetail(pass.restaurant_id);
     return { pass, menu: detail?.menu ?? [] };
   });
 
@@ -72,7 +72,7 @@ export function PassVerify({ mode }: { mode: Mode }) {
     setBusy(true);
     markVerifiedHere(pass.id);
     try {
-      const orderId = await verifyPurchase(pass.id, [...selected], business ? (owner?.restaurant_id ?? undefined) : undefined);
+      const orderId = business ? await verifyPurchase(pass.id, [...selected]) : await testScan(pass.id, [...selected]);
       if (business) {
         setDone({ count: selected.size });
         setBusy(false);

@@ -9,7 +9,7 @@ import { formatPrice } from '@/lib/format';
 import { B, T } from '@/screens/b/theme';
 import { Card, Separator, TabHeader } from '@/screens/b/ui';
 
-import { AvocadoLogo, DishThumb, RatingBadge } from '../parts';
+import { AvocadoLogo, DishThumb, goBusinessHome, RatingBadge } from '../parts';
 import { LivePill, OwnerOnly } from './parts';
 
 export default function BusinessMenuC() {
@@ -19,14 +19,14 @@ export default function BusinessMenuC() {
 function Menu({ restaurantId }: { restaurantId: string }) {
   const insets = useSafeAreaInsets();
   const { data, loading } = useDbQuery(`biz-menu:${restaurantId}`, async () => {
-    const [dishes, detail] = await Promise.all([businessMenu(restaurantId), restaurantDetail(restaurantId, null)]);
+    const [dishes, detail] = await Promise.all([businessMenu(), restaurantDetail(restaurantId)]);
     return { dishes, emoji: detail?.restaurant.emoji ?? '🍽️' };
   });
   const dishes = data?.dishes ?? [];
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <TabHeader title="Menu" logo={<AvocadoLogo />} right={<LivePill />} />
+      <TabHeader title="Menu" logo={<AvocadoLogo />} onLogoPress={goBusinessHome} logoLabel="Go to Dashboard" right={<LivePill />} />
       <FlatList
         data={dishes}
         keyExtractor={(d) => d.id}
