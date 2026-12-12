@@ -46,3 +46,6 @@ example
 history.md
 # Private service logins and passwords. Never commit.
 docs/accounts/
+
+# Private business strategy notes
+docs/strategies

@@ -48,7 +48,8 @@
           "cameraPermission": "Allow $(PRODUCT_NAME) to use your camera to scan diners' QR passes.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -59,9 +60,6 @@
         "asyncRoutes": {
           "web": true
         }
-      },
-      "eas": {
-        "projectId": "dc0bde99-c59a-4b5c-8936-0d83c7ba5c7d"
       }
     }
   }
