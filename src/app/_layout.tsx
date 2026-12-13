@@ -1,11 +1,3 @@
-import {
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-  PlusJakartaSans_800ExtraBold,
-  useFonts,
-} from '@expo-google-fonts/plus-jakarta-sans';
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -16,7 +8,6 @@ import { initAuth } from '@/auth/session';
 import { ToastHost } from '@/components/toast';
 import { Colors } from '@/constants/theme';
 import { LiveUpdates } from '@/db/live';
-import { DesignProvider } from '@/design/design-context';
 import { B } from '@/screens/b/theme';
 import { glassSheets } from '@/screens/c/library-parts';
 
@@ -43,64 +34,53 @@ const sheetFromSignIn = ({ route }: { route: { params?: object } }) => ({
 });
 
 export default function RootLayout() {
-  // Fonts for the desktop web design. Screens render with the system font until loaded.
-  useFonts({
-    PlusJakartaSans_400Regular,
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
-    PlusJakartaSans_800ExtraBold,
-  });
-
-  // Restore who is signed in on this phone (diner and business, Design C).
+  // Restore who is signed in on this phone (diner and business).
   useEffect(() => {
     initAuth();
   }, []);
 
   return (
-    <DesignProvider>
-      <ThemeProvider value={theme}>
-        {/* Dark clock and battery icons: most screens are light. The dark business screens
-            switch to white with useLightStatusBar. */}
-        <StatusBar style="dark" />
-        <View style={{ flex: 1 }}>
-          <SafeAreaProvider style={{ flex: 1 }}>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="index" />
-              <Stack.Screen name="create-account" options={sheetFromSignIn} />
-              <Stack.Screen name="verify-email" options={sheetFromSignIn} />
-              <Stack.Screen name="forgot-password" options={sheetFromSignIn} />
-              {/* Opens on its own after sign-up (landOn closes the sign-in screens first). */}
-              <Stack.Screen name="add-photo" options={{ gestureEnabled: false }} />
-              <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
-              <Stack.Screen name="business/sign-in" />
-              <Stack.Screen name="business/signup" />
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="restaurant/[id]" />
-              <Stack.Screen name="business/profile" />
-              {/* Design C demo flow */}
-              <Stack.Screen name="search" options={{ animation: 'fade' }} />
-              <Stack.Screen name="dish/[name]" />
-              <Stack.Screen name="pass/[id]" options={{ presentation: 'modal' }} />
-              <Stack.Screen name="review/[orderId]" />
-              {/* Design C Your Library: dish playlists */}
-              <Stack.Screen name="playlist/[id]" />
-              <Stack.Screen name="playlist/new" options={sheet} />
-              <Stack.Screen name="playlist/sort" options={sheet} />
-              <Stack.Screen name="playlist/options" options={sheet} />
-              <Stack.Screen name="playlist/dish-options" options={sheet} />
-              <Stack.Screen name="playlist/name" options={{ presentation: 'modal' }} />
-              <Stack.Screen name="playlist/add-dishes" options={{ presentation: 'modal' }} />
-              <Stack.Screen name="playlist/add-to" options={{ presentation: 'modal' }} />
-              {/* Design C business app */}
-              <Stack.Screen name="business/(tabs)" />
-              <Stack.Screen name="business/verify/[id]" options={{ presentation: 'modal' }} />
-            </Stack>
-            <LiveUpdates />
-            <ToastHost />
-          </SafeAreaProvider>
-        </View>
-      </ThemeProvider>
-    </DesignProvider>
+    <ThemeProvider value={theme}>
+      {/* Dark clock and battery icons: most screens are light. The dark business screens
+          switch to white with useLightStatusBar. */}
+      <StatusBar style="dark" />
+      <View style={{ flex: 1 }}>
+        <SafeAreaProvider style={{ flex: 1 }}>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="index" />
+            <Stack.Screen name="create-account" options={sheetFromSignIn} />
+            <Stack.Screen name="verify-email" options={sheetFromSignIn} />
+            <Stack.Screen name="forgot-password" options={sheetFromSignIn} />
+            {/* Opens on its own after sign-up (landOn closes the sign-in screens first). */}
+            <Stack.Screen name="add-photo" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="business/sign-in" />
+            <Stack.Screen name="business/signup" />
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="restaurant/[id]" />
+            <Stack.Screen name="business/profile" />
+            {/* Design C demo flow */}
+            <Stack.Screen name="search" options={{ animation: 'fade' }} />
+            <Stack.Screen name="dish/[name]" />
+            <Stack.Screen name="pass/[id]" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="review/[orderId]" />
+            {/* Design C Your Library: dish playlists */}
+            <Stack.Screen name="playlist/[id]" />
+            <Stack.Screen name="playlist/new" options={sheet} />
+            <Stack.Screen name="playlist/sort" options={sheet} />
+            <Stack.Screen name="playlist/options" options={sheet} />
+            <Stack.Screen name="playlist/dish-options" options={sheet} />
+            <Stack.Screen name="playlist/name" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="playlist/add-dishes" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="playlist/add-to" options={{ presentation: 'modal' }} />
+            {/* Design C business app */}
+            <Stack.Screen name="business/(tabs)" />
+            <Stack.Screen name="business/verify/[id]" options={{ presentation: 'modal' }} />
+          </Stack>
+          <LiveUpdates />
+          <ToastHost />
+        </SafeAreaProvider>
+      </View>
+    </ThemeProvider>
   );
 }

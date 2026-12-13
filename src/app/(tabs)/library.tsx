@@ -1,2 +1,2 @@
-// Your Library tab (Design C only; the tab is hidden for Designs A and B).
+// Your Library tab: dish playlists.
 export { default } from '@/screens/c/library';

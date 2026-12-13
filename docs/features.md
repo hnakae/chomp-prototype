@@ -2,10 +2,7 @@
 
 Status as of December 7, 2026, on branch `replace-auth` (real accounts). Expo SDK 58, run in Expo Go. Database and accounts: see [database.md](database.md).
 
-A toggle bar at the top switches between designs A, B and C (plus Web in a browser).
-
-- **Design C is the working demo.** It is the default on phones. It uses Design A's sign-in and branding, Design B's app screens, and a shared online database, so a diner phone and a business phone see each other's actions live.
-- **Designs A, B and Web are visual mockups.** Their data is hard-coded in `src/data/mock*.ts`.
+The app is Design C: Design A's sign-in and branding, Design B's app screens, and a shared online database, so a diner phone and a business phone see each other's actions live. The old A/B/C/Web switcher bar and the Design A, B and Web mockup screens were removed on December 12, 2026. The few pieces Design C reuses are still in `src/screens/a/` (sign-in, business sign-in, splash) and `src/screens/b/` (theme, tab bar, shared UI).
 
 ## Diner app (Design C)
 
@@ -70,7 +67,6 @@ Design C is not hard-coded. Accounts are now real; the database still needs the 
 | **Database** | A real Postgres database on Supabase: a local copy in Docker for development, and `chomp-demo` in the cloud for demos. Schema changes are migrations pushed with the Supabase CLI (`supabase/migrations/`). Passes, orders and individual ratings are readable only by the diner and that restaurant's owner. | <ul><li>The data is made up (including starting ratings), and Reset demo data wipes it.</li><li>No production project yet (created at launch).</li><li>Distance is a typed-in string; open/closed uses the phone's time zone.</li><li>Photos are stock links; businesses can't upload their own.</li></ul> |
 | **Auth** | Supabase Auth: real accounts with signed session tokens. The database reads who is calling from the token, and every function checks it. Sign-up, email confirmation and password reset use 6-digit codes; Delete account is in the app. | <ul><li>Apple and Google sign-in aren't built yet (need a development build).</li><li>Production needs a mail service for confirmation and reset emails.</li><li>Demo-only buttons (Reset demo data, Test scan) still show; they must be hidden in production.</li></ul> |
 | **Playlists** | Saved on each phone. | Not backed up or synced. Clearing Expo Go's data erases them. |
-| **Designs A, B, Web** | Hard-coded mock data. | Mockups only. |
 
 ## Options
 
