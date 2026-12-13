@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { useLightStatusBar } from '@/components/light-status-bar';
 import { Colors, Radius } from '@/constants/theme';
 
 export type AuthTone = 'diner' | 'business';
@@ -45,6 +46,7 @@ export function AuthShell({
   overlay?: ReactNode;
 }) {
   const t = tones[tone];
+  useLightStatusBar(tone === 'business');
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: t.background }]}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

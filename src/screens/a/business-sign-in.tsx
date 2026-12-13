@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { GmailKeyAboveKeyboard, GmailKeyUnderField } from '@/components/gmail-key';
+import { useLightStatusBar } from '@/components/light-status-bar';
 import { Colors, Radius } from '@/constants/theme';
 
 export default function BusinessSignInScreen() {
@@ -31,6 +32,7 @@ type ViewProps = {
 
 /** The Design A business sign-in screen; Design C reuses it with real authentication. */
 export function BusinessSignInView({ onSignIn, error, busy, onForgot }: ViewProps) {
+  useLightStatusBar();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [emailFocused, setEmailFocused] = useState(false);

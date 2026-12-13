@@ -13,7 +13,6 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { initAuth } from '@/auth/session';
-import { DesignToggle } from '@/components/design-toggle';
 import { ToastHost } from '@/components/toast';
 import { Colors } from '@/constants/theme';
 import { LiveUpdates } from '@/db/live';
@@ -61,11 +60,10 @@ export default function RootLayout() {
   return (
     <DesignProvider>
       <ThemeProvider value={theme}>
-        {/* The status bar sits over the white A/B toggle bar, so it's always dark. */}
+        {/* Dark clock and battery icons: most screens are light. The dark business screens
+            switch to white with useLightStatusBar. */}
         <StatusBar style="dark" />
         <View style={{ flex: 1 }}>
-          <DesignToggle />
-          {/* Nested provider: screens below the toggle bar get a top inset of 0. */}
           <SafeAreaProvider style={{ flex: 1 }}>
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="index" />
